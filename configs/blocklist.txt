@@ -1,0 +1,12 @@
+# Spam/adult/gambling terms; a document is dropped when total hits exceed
+# QualityConfig.max_blocklist_hits (default 2). Lowercase, one term per line.
+# Kept deliberately short and in English: add Sinhala terms only after reviewing
+# real samples from the corpus (see docs/BACKLOG.md).
+casino
+viagra
+porn
+xxx
+sex video
+online betting
+escort service
+jackpot
