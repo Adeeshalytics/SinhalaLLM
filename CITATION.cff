@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Sinhala Foundation Model: Script-Robust Sinhala Language Modelling Under Free-Tier Compute"
+authors:
+  - given-names: Pavith
+license: Apache-2.0
+version: 0.0.1
+date-released: 2026-12-20

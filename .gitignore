@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Large artefacts live on the Hugging Face Hub, never in git
+/data/
+checkpoints/
+outputs/
+runs/
+wandb/
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.model
+*.vocab
+*.arrow
+*.parquet
+*.npy
+*.memmap
+tests/data/
+
+# Secrets
+.env
+*.token
+hf_token*
+
+# Notebook / OS noise
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

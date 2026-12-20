@@ -1,0 +1,3 @@
+# Light CPU tooling for tests and lint. Kept small so CI and Kaggle installs are fast.
+pytest>=8.0
+ruff>=0.6

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sfm"
+dynamic = ["version"]
+description = "Sinhala Foundation Model: script-robust Sinhala language modelling under free-tier compute"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = []  # see requirements.txt; notebooks install it explicitly
+
+[tool.setuptools.dynamic]
+version = { attr = "sfm.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["sfm*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "slow: longer CPU tests, skipped by `make test-fast`",
+  "torch: needs torch installed (skipped otherwise)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["notebooks/*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/src/*.py" = ["E402", "I001"]

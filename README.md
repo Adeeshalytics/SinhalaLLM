@@ -1,0 +1,57 @@
+# Sinhala Foundation Model (SFM)
+
+A small, well-evaluated Sinhala language model that handles the three ways people write Sinhala:
+**Sinhala script**, **Romanized Sinhala ("Singlish")** and **mixed Sinhala/English**. Built with a
+budget of USD 0 on Kaggle and Colab free GPUs.
+
+**Research question:** under free-tier compute, how much do (a) a Sinhala-aware tokenizer,
+(b) continued pretraining and (c) synthetic Romanized data improve a small open model on
+Sinhala-script, Romanized and mixed-script text?
+
+Working paper title: *Script-Robust Sinhala Language Modelling Under Free-Tier Compute:
+Tokenization, Continued Pretraining and Synthetic Romanization.*
+
+## Status
+
+| Phase | What | Status |
+| --- | --- | --- |
+| 0 | Scaffold, tests, CI, runbook | done |
+| 1 | Corpus pipeline (clean, dedup, decontaminate, split) | not started |
+| 2 | Tokenizers, romanizer, base-model selection by BPB | not started |
+| 3 | SinhalaGPT from scratch | not started |
+| 4 | Continued pretraining (CPT) | not started |
+| 5 | Instruction tuning, merge, GGUF | not started |
+| 6 | Evaluation harness | not started |
+| 7 | Gradio Space and release | not started |
+
+Results will appear here once produced by `python -m sfm.eval.run`. No numbers are reported
+before then.
+
+## Layout
+
+```
+sfm/          Python package (text processing, tokenizers, romanizer, GPT, fine-tuning, eval)
+configs/      data sources and training configs
+notebooks/    Kaggle notebooks (built from notebooks/src/*.py)
+app/          Gradio Space
+tests/        CPU-only pytest suite on a synthetic Sinhala fixture
+docs/         DATA_SOURCES, ARCHITECTURE, RUNBOOK
+research/     report and results files
+```
+
+Large files (data, checkpoints, weights) live on the Hugging Face Hub, never in git.
+
+## Quick start (local, CPU)
+
+```bash
+make venv          # Python 3.11 (Linux) / 3.12 (Windows)
+make install-dev   # tests + lint only
+make check         # lint + tests + smoke
+```
+
+GPU work runs on Kaggle: see [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
+## Licence
+
+Code: Apache-2.0. Data and model licences are listed per source in
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).

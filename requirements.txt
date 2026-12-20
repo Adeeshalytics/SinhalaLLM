@@ -1,0 +1,20 @@
+# Full runtime for Kaggle/Colab GPU notebooks and local work.
+# CPU-only CI installs requirements-dev.txt instead (plus CPU torch from Phase 2 on).
+torch>=2.3
+transformers>=4.56
+tokenizers>=0.20
+datasets>=3.0
+huggingface_hub>=0.25
+accelerate>=1.0
+peft>=0.13
+bitsandbytes>=0.45; platform_system == "Linux"
+sentencepiece>=0.2
+sacrebleu>=2.4
+datasketch>=1.6
+regex>=2024.0
+numpy>=1.26
+pandas>=2.1
+pyarrow>=15
+matplotlib>=3.8
+tensorboard>=2.15
+tqdm>=4.66
