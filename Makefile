@@ -25,11 +25,11 @@ venv:
 	$(VENV_PY) -m pip install -U pip
 
 install-dev:
+	$(PY) -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 	$(PY) -m pip install -r requirements-dev.txt
 	$(PY) -m pip install -e . --no-deps
 
 install: install-dev
-	$(PY) -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 	$(PY) -m pip install -r requirements.txt
 
 test:

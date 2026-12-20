@@ -53,7 +53,49 @@ def stage_corpus(workdir: Path) -> dict:
     }
 
 
-STAGES = [("fixture", stage_fixture), ("corpus", stage_corpus)]
+def stage_tokenizers(workdir: Path) -> dict:
+    """Phase 2: eval sets, tiny SentencePiece models, efficiency eval, BPB with a tiny random GPT-2."""
+    import importlib.util
+
+    from sfm.eval import tokenizer_eval
+    from sfm.eval.sets import build_sets, load_sets, write_sets
+    from sfm.tokenizer import SPConfig, SPTok, iter_parquet_texts, train_sentencepiece, training_lines
+
+    train = list(iter_parquet_texts(str(workdir / "corpus" / "data" / "train" / "*.parquet")))
+    sets = build_sets(
+        train[:40], [("en", "An English paragraph about buses and the weather today. " * 5)], n=20, min_chars=100
+    )
+    write_sets(sets, workdir / "evalsets")
+    sets = load_sets(workdir / "evalsets")
+    toks = {}
+    for mt in ("bpe", "unigram"):
+        cfg = SPConfig(model_type=mt, vocab_size=500, hard_vocab_limit=False, num_threads=1)
+        toks[mt] = SPTok(
+            train_sentencepiece(training_lines(train[40:], romanized_share=0.15), workdir / "tok" / mt, cfg)
+        )
+    rows = tokenizer_eval.run(toks, sets)
+    assert all(r["roundtrip"] == 1.0 for r in rows), "tokenizer round-trip failed"
+    result = {
+        "sets": {k: len(v) for k, v in sets.items()},
+        "tok_per_word": {f"{r['tokenizer']}/{r['set']}": round(r["tokens_per_word"], 2) for r in rows},
+    }
+    if importlib.util.find_spec("torch") and importlib.util.find_spec("transformers"):
+        import torch
+        import transformers
+
+        from sfm.eval.bpb import score_texts
+
+        torch.manual_seed(0)
+        tok = toks["bpe"]
+        cfg = transformers.GPT2Config(vocab_size=tok.vocab_size, n_positions=128, n_embd=32, n_layer=1, n_head=2)
+        model = transformers.GPT2LMHeadModel(cfg)
+        r = score_texts(model, tok.encode, [x["text"] for x in sets["sinhala"]], tok.bos_id, max_len=128, stride=64)
+        assert r["finite"] and r["bpb"] > 0
+        result["random_gpt2_bpb_sinhala"] = round(r["bpb"], 3)
+    return result
+
+
+STAGES = [("fixture", stage_fixture), ("corpus", stage_corpus), ("tokenizers", stage_tokenizers)]
 
 
 def main(argv: list[str] | None = None) -> None:
