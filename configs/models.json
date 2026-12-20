@@ -1,0 +1,16 @@
+{
+  "_comment": "Models for Phase 2 BPB baselines. Ids, gating and licences checked on the Hub 2026-12-20 (docs/DATA_SOURCES.md). role: candidate = possible CPT base (must fit QLoRA on one T4); baseline / reference = evaluation only. Gemma runs in float32 because Gemma activations are known to overflow in float16.",
+  "models": [
+    {"name": "qwen2.5-0.5b", "repo_id": "Qwen/Qwen2.5-0.5B", "dtype": "float16", "role": "candidate", "enabled": true},
+    {"name": "qwen2.5-1.5b", "repo_id": "Qwen/Qwen2.5-1.5B", "dtype": "float16", "role": "candidate", "enabled": true},
+    {"name": "qwen3-0.6b-base", "repo_id": "Qwen/Qwen3-0.6B-Base", "dtype": "float16", "role": "candidate", "enabled": true},
+    {"name": "qwen3-1.7b-base", "repo_id": "Qwen/Qwen3-1.7B-Base", "dtype": "float16", "role": "candidate", "enabled": true},
+    {"name": "gemma-3-270m", "repo_id": "google/gemma-3-270m", "dtype": "float32", "role": "candidate", "enabled": true, "gated": true},
+    {"name": "gemma-3-1b-pt", "repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "role": "candidate", "enabled": true, "gated": true},
+    {"name": "llama-3-8b", "repo_id": "unsloth/llama-3-8b", "dtype": "4bit", "role": "reference", "enabled": true, "max_texts": 500,
+     "_note": "Byte-identical weights to meta-llama/Meta-Llama-3-8B (same SHA-256 for all 4 safetensors files), but not gated. Shows what SinLlama adds over its base."},
+    {"name": "sinllama", "repo_id": "unsloth/llama-3-8b", "dtype": "4bit", "role": "baseline", "enabled": true, "max_texts": 500,
+     "tokenizer": "polyglots/Extended-Sinhala-LLaMA", "resize_vocab": 139336, "adapter": "polyglots/SinLlama_v01",
+     "_note": "Loading recipe from the SinLlama_v01 model card: extended tokenizer (139,336 tokens), resized embeddings, LoRA r=64 adapter that also saves embed_tokens and lm_head."}
+  ]
+}

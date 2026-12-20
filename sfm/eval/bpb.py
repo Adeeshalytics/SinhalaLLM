@@ -1,0 +1,224 @@
+"""Bits-per-byte (BPB): a tokenizer-independent language-modelling score.
+
+    BPB = total negative log-likelihood in nats / (ln 2 * total UTF-8 bytes of the text)
+
+Perplexity is per token, and models with different tokenizers split the same text into different
+numbers of tokens, so perplexities are not comparable. Dividing the *total* NLL by the number of
+bytes normalises by the text itself, so any two models can be compared on the same text.
+
+Scoring details:
+  * Each text gets one prefix token (the model's BOS, or EOS if it has no BOS), so the first
+    real token is also predicted and every byte of the text is covered.
+  * Texts longer than `max_len` tokens use sliding windows: window starts advance by `stride`,
+    and each window scores only tokens not scored before, with at least max_len - stride tokens
+    of left context. Every token is scored exactly once (tested).
+  * Windows are batched under a token budget (logits for a 150K-260K vocabulary are large) and
+    log-probabilities are computed in float32.
+
+    python -m sfm.eval.bpb --models configs/models.json --only qwen2.5-0.5b --evalsets work/evalsets \
+        --out work/results/bpb
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+LN2 = math.log(2)
+
+
+def bits_per_byte(nll_nats: float, n_bytes: int) -> float:
+    return nll_nats / (LN2 * n_bytes)
+
+
+def windows(n_ids: int, max_len: int, stride: int) -> list[tuple[int, int, int]]:
+    """Windows (begin, end, n_new) over ids[0:n_ids], where ids[0] is the prefix token.
+
+    Window ids[begin:end] scores its last n_new targets; over all windows targets 1..n_ids-1
+    are each scored exactly once.
+    """
+    if not 0 < stride <= max_len:
+        raise ValueError("need 0 < stride <= max_len")
+    if n_ids < 2:
+        return []
+    spans, begin, prev_end = [], 0, 1
+    while True:
+        end = min(begin + max_len, n_ids)
+        spans.append((begin, end, end - prev_end))
+        prev_end = end
+        if end == n_ids:
+            return spans
+        begin += stride
+
+
+def score_texts(
+    model,
+    encode: Callable[[str], list[int]],
+    texts: list[str],
+    prefix_id: int,
+    max_len: int = 1024,
+    stride: int = 512,
+    token_budget: int = 8192,
+    device=None,
+) -> dict:
+    """Sum of NLL (nats) over all tokens of all texts, plus per-text values for bootstrap CIs."""
+    import torch
+    import torch.nn.functional as F
+
+    device = device or next(model.parameters()).device
+    jobs = []  # (text index, window ids, n_new)
+    n_tokens = [0] * len(texts)
+    for ti, text in enumerate(texts):
+        ids = [prefix_id] + encode(text)
+        n_tokens[ti] = len(ids) - 1
+        for b, e, n_new in windows(len(ids), max_len, stride):
+            jobs.append((ti, ids[b:e], n_new))
+    jobs.sort(key=lambda j: len(j[1]))
+
+    nll = [0.0] * len(texts)
+    model.eval()
+    i = 0
+    with torch.no_grad():
+        while i < len(jobs):
+            longest = len(jobs[i][1])
+            batch = [jobs[i]]
+            i += 1
+            while i < len(jobs) and len(jobs[i][1]) * (len(batch) + 1) <= token_budget:
+                batch.append(jobs[i])
+                longest = len(jobs[i][1])
+                i += 1
+            inp = torch.zeros((len(batch), longest), dtype=torch.long)
+            att = torch.zeros((len(batch), longest), dtype=torch.long)
+            for r, (_, ids, _) in enumerate(batch):
+                inp[r, : len(ids)] = torch.tensor(ids)
+                att[r, : len(ids)] = 1
+            inp, att = inp.to(device), att.to(device)
+            out = model(input_ids=inp, attention_mask=att)
+            logits = out.logits if hasattr(out, "logits") else out
+            for r, (ti, ids, n_new) in enumerate(batch):
+                n = len(ids)
+                pred = logits[r, n - 1 - n_new : n - 1].float()
+                target = inp[r, n - n_new : n]
+                nll[ti] += F.cross_entropy(pred, target, reduction="sum").item()
+
+    n_bytes = [len(t.encode("utf-8")) for t in texts]
+    total_nll, total_bytes = sum(nll), sum(n_bytes)
+    return {
+        "nll_nats": total_nll,
+        "bytes": total_bytes,
+        "tokens": sum(n_tokens),
+        "bpb": bits_per_byte(total_nll, total_bytes),
+        "nll_per_token": total_nll / max(sum(n_tokens), 1),
+        "finite": math.isfinite(total_nll),
+        "per_text_nll": nll,
+        "per_text_bytes": n_bytes,
+    }
+
+
+def prefix_token(tok) -> int:
+    for attr in ("bos_id", "eos_id"):
+        v = getattr(tok, attr, None)
+        if v is not None and v >= 0:
+            return v
+    raise ValueError(f"{tok.name}: tokenizer has neither BOS nor EOS")
+
+
+def evaluate_model(
+    spec: dict,
+    sets: dict[str, list[dict]],
+    max_len: int,
+    stride: int,
+    token_budget: int,
+    max_texts: int | None,
+    token: str | None,
+) -> dict:
+    from sfm.eval.models import load_causal_lm
+
+    model, tok, info = load_causal_lm(spec, token)
+    result = {"model": spec["name"], "spec": spec, "load": info, "max_len": max_len, "stride": stride, "sets": {}}
+    for sname, items in sets.items():
+        texts = [x["text"] for x in items][: spec.get("max_texts") or max_texts]
+        t0 = time.time()
+        r = score_texts(model, tok.encode, texts, prefix_token(tok), max_len, stride, token_budget)
+        r["seconds"] = round(time.time() - t0, 1)
+        r["texts"] = len(texts)
+        result["sets"][sname] = r
+        print(f"[bpb] {spec['name']:<20} {sname:<20} BPB={r['bpb']:.4f} tokens={r['tokens']:,} ({r['seconds']}s)")
+        if not r["finite"]:
+            break
+    del model
+    _free_gpu()
+    return result
+
+
+def _free_gpu() -> None:
+    import gc
+
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except ImportError:
+        pass
+
+
+def main(argv: list[str] | None = None) -> list[dict]:
+    from sfm.env import get_secret
+    from sfm.eval.sets import load_sets
+
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--models", default="configs/models.json")
+    p.add_argument("--only", nargs="*", default=None, help="model names to run (default: all enabled)")
+    p.add_argument("--evalsets", required=True)
+    p.add_argument("--sets", nargs="*", default=None)
+    p.add_argument("--out", required=True)
+    p.add_argument("--max-len", type=int, default=1024)
+    p.add_argument("--stride", type=int, default=512)
+    p.add_argument("--token-budget", type=int, default=8192)
+    p.add_argument("--max-texts", type=int, default=None)
+    p.add_argument("--push-to", default=None, help="HF dataset repo: upload results after each model")
+    p.add_argument("--path-in-repo", default="phase2/bpb")
+    a = p.parse_args(argv)
+
+    token = get_secret("HF_TOKEN")
+    specs = json.loads(Path(a.models).read_text(encoding="utf-8"))["models"]
+    specs = [s for s in specs if (a.only is None and s.get("enabled", True)) or (a.only and s["name"] in a.only)]
+    sets = load_sets(a.evalsets, a.sets)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    results = []
+    for spec in specs:
+        path = out / f"bpb_{spec['name']}.json"
+        if path.exists():
+            print(f"[bpb] {spec['name']}: result exists, skipped")
+            results.append(json.loads(path.read_text(encoding="utf-8")))
+            continue
+        try:
+            res = evaluate_model(spec, sets, a.max_len, a.stride, a.token_budget, a.max_texts, token)
+            if spec.get("dtype") == "float16" and not all(r["finite"] for r in res["sets"].values()):
+                print(f"[bpb] {spec['name']}: non-finite loss in float16, rerunning in float32")
+                res = evaluate_model(
+                    {**spec, "dtype": "float32"}, sets, a.max_len, a.stride, a.token_budget, a.max_texts, token
+                )
+        except Exception as e:  # gated/missing model: record the error and continue with the others
+            res = {"model": spec["name"], "spec": spec, "error": f"{type(e).__name__}: {str(e)[:500]}"}
+            print(f"[bpb] {spec['name']}: FAILED {res['error']}")
+            _free_gpu()
+        if "error" not in res:
+            path.write_text(json.dumps(res), encoding="utf-8")
+            if a.push_to:
+                from sfm.hub import push_folder
+
+                push_folder(out, a.push_to, a.path_in_repo, token=token, message=f"BPB {spec['name']}")
+        results.append(res)
+    return results
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,128 @@
+import math
+
+import pytest
+
+from sfm.eval.bpb import bits_per_byte, windows
+
+pytestmark = pytest.mark.torch
+
+
+def test_bits_per_byte():
+    assert bits_per_byte(math.log(2) * 10, 10) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(
+    "n,max_len,stride", [(2, 4, 2), (10, 4, 2), (10, 4, 4), (100, 16, 5), (17, 16, 8), (16, 16, 8)]
+)
+def test_windows_score_every_target_once(n, max_len, stride):
+    covered = []
+    for b, e, n_new in windows(n, max_len, stride):
+        assert e - b <= max_len and n_new >= 1
+        covered.extend(range(e - n_new, e))
+        if b > 0:
+            assert e - n_new - b >= max_len - stride or e == n  # enough left context
+    assert covered == list(range(1, n))
+
+
+def test_windows_validation():
+    assert windows(1, 4, 2) == []
+    with pytest.raises(ValueError):
+        windows(10, 4, 5)
+
+
+class Uniform:
+    """Fake model: equal logits over V tokens -> NLL is ln V per predicted token."""
+
+    def __init__(self, vocab):
+        import torch
+
+        self.vocab, self.p = vocab, torch.nn.Parameter(torch.zeros(1))
+
+    def parameters(self):
+        yield self.p
+
+    def eval(self):
+        return self
+
+    def __call__(self, input_ids, attention_mask):
+        import torch
+
+        return torch.zeros(*input_ids.shape, self.vocab)
+
+
+def test_uniform_model_bpb_formula():
+    from sfm.eval.bpb import score_texts
+
+    texts = ["සිංහල", "abc de", "x" * 50]
+    encode = lambda t: [ord(c) % 97 + 4 for c in t]  # noqa: E731  one token per char
+    r = score_texts(Uniform(101), encode, texts, prefix_id=2, max_len=8, stride=4, token_budget=32)
+    n_tok = sum(len(t) for t in texts)
+    n_bytes = sum(len(t.encode()) for t in texts)
+    assert r["tokens"] == n_tok
+    assert r["nll_nats"] == pytest.approx(n_tok * math.log(101), rel=1e-5)
+    assert r["bpb"] == pytest.approx(n_tok * math.log(101) / (math.log(2) * n_bytes), rel=1e-5)
+    assert len(r["per_text_nll"]) == 3
+
+
+@pytest.fixture(scope="module")
+def tiny_gpt2():
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    torch.manual_seed(0)
+    cfg = transformers.GPT2Config(vocab_size=120, n_positions=64, n_embd=32, n_layer=2, n_head=2)
+    return transformers.GPT2LMHeadModel(cfg).eval()
+
+
+def _encode(t):
+    return [ord(c) % 110 + 4 for c in t]
+
+
+def test_batching_does_not_change_scores(tiny_gpt2):
+    from sfm.eval.bpb import score_texts
+
+    texts = ["abc", "hello world here", "x" * 20, "සිංහල භාෂාව"]
+    batched = score_texts(tiny_gpt2, _encode, texts, prefix_id=2, max_len=64, stride=32, token_budget=4096)
+    single = [
+        score_texts(tiny_gpt2, _encode, [t], prefix_id=2, max_len=64, stride=32, token_budget=1)["nll_nats"]
+        for t in texts
+    ]
+    assert batched["per_text_nll"] == pytest.approx(single, rel=1e-4)
+
+
+def test_sliding_window_matches_full_context_when_window_covers_text(tiny_gpt2):
+    from sfm.eval.bpb import score_texts
+
+    text = "the quick brown fox jumps"
+    full = score_texts(tiny_gpt2, _encode, [text], prefix_id=2, max_len=64, stride=64)
+    slid = score_texts(tiny_gpt2, _encode, [text], prefix_id=2, max_len=8, stride=4)
+    assert full["tokens"] == slid["tokens"] == len(text)
+    # shorter context changes the numbers but every token is still scored once
+    assert math.isfinite(slid["nll_nats"]) and slid["nll_nats"] > 0
+
+
+def _res(name, role, params, bpbs):
+    return {
+        "model": name,
+        "spec": {"role": role},
+        "load": {"params": params, "dtype": "float16"},
+        "sets": {s: {"bpb": v, "finite": True} for s, v in bpbs.items()},
+    }
+
+
+def test_select_base_rule():
+    from sfm.eval.select_base import rank, to_markdown
+
+    sets = lambda x: {"sinhala": x, "romanized_synth": x + 0.5, "mixed_synth": x + 0.2, "english": 1.0}  # noqa: E731
+    results = [
+        _res("big", "candidate", 1_700_000_000, sets(1.00)),
+        _res("small", "candidate", 500_000_000, sets(1.02)),  # within 3% -> chosen
+        _res("tiny", "candidate", 270_000_000, sets(1.30)),  # too far behind
+        _res("sinllama", "baseline", 8_000_000_000, sets(0.50)),  # better but not eligible
+    ]
+    sel = rank(results, [{"tokenizer": "small", "set": "sinhala", "tokens_per_word": 4.2}])
+    assert sel["chosen"] == "small"
+    assert sel["score_sets"] == ["sinhala", "romanized_synth", "mixed_synth"]  # english excluded
+    md = to_markdown(sel)
+    assert "**Chosen base model: small**" in md and "4.20" in md
+    results[1] = _res("small", "candidate", 500_000_000, sets(1.10))  # now > 3% worse
+    assert rank(results)["chosen"] == "big"

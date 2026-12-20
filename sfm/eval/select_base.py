@@ -1,0 +1,99 @@
+"""Rank candidate base models from the Phase 2 BPB results with a rule fixed in advance.
+
+Rule (written before any results existed; see DECISIONS.md):
+  1. Score = mean BPB over the Sinhala-relevant sets present for every candidate:
+     sinhala, romanized_synth, mixed_synth, romanized_belebele (and romanized_real if present).
+     English BPB is reported but not used: it only needs to be retained, not maximised.
+  2. Only role == "candidate" models are eligible (they all fit QLoRA on one T4).
+  3. Choose the smallest model whose score is within 3% of the best score. Free compute
+     makes a smaller model worth more: more CPT tokens per GPU hour.
+SinLlama and Llama-3-8B are shown for reference only.
+
+    python -m sfm.eval.select_base --bpb-dir work/results/bpb --tokeval work/results/tokenizer_eval.json \
+        --out work/results/selection.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+SCORE_SETS = ("sinhala", "romanized_synth", "mixed_synth", "romanized_belebele", "romanized_real")
+TOLERANCE = 0.03
+
+
+def load_results(bpb_dir: str | Path) -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(bpb_dir).glob("bpb_*.json"))]
+
+
+def rank(results: list[dict], tokeval: list[dict] | None = None) -> dict:
+    ok = [r for r in results if "sets" in r and all(s["finite"] for s in r["sets"].values())]
+    cands = [r for r in ok if r["spec"].get("role") == "candidate"]
+    if not cands:
+        raise ValueError("no candidate results")
+    common = [s for s in SCORE_SETS if all(s in r["sets"] for r in cands)]
+    fert = {}
+    for row in tokeval or []:
+        if row["set"] == "sinhala":
+            fert[row["tokenizer"]] = row["tokens_per_word"]
+    table = []
+    for r in ok:
+        sets = r["sets"]
+        score = sum(sets[s]["bpb"] for s in common) / len(common) if all(s in sets for s in common) else None
+        table.append(
+            {
+                "model": r["model"],
+                "role": r["spec"].get("role"),
+                "params_m": round(r["load"]["params"] / 1e6),
+                "dtype": r["load"]["dtype"],
+                "score": score,
+                "bpb": {s: sets[s]["bpb"] for s in sets},
+                "sinhala_tokens_per_word": fert.get(r["model"]),
+            }
+        )
+    best = min(t["score"] for t in table if t["role"] == "candidate")
+    eligible = [t for t in table if t["role"] == "candidate" and t["score"] <= best * (1 + TOLERANCE)]
+    chosen = min(eligible, key=lambda t: (t["params_m"], t["score"]))
+    return {"score_sets": common, "best_score": best, "tolerance": TOLERANCE, "chosen": chosen["model"], "table": table}
+
+
+def to_markdown(sel: dict) -> str:
+    sets = list(dict.fromkeys(s for t in sel["table"] for s in t["bpb"]))
+    lines = [
+        f"Score = mean BPB over {', '.join(sel['score_sets'])}. Rule: smallest candidate within "
+        f"{sel['tolerance']:.0%} of the best score ({sel['best_score']:.4f}).",
+        "",
+        f"**Chosen base model: {sel['chosen']}**",
+        "",
+        "| model | role | params (M) | weights | score | " + " | ".join(sets) + " | Sinhala tokens/word |",
+        "| --- | --- | ---: | --- | ---: | " + " | ".join("---:" for _ in sets) + " | ---: |",
+    ]
+    for t in sorted(sel["table"], key=lambda t: (t["score"] is None, t["score"] or 0)):
+        score = f"{t['score']:.4f}" if t["score"] is not None else ""
+        fert = f"{t['sinhala_tokens_per_word']:.2f}" if t["sinhala_tokens_per_word"] else ""
+        cells = " | ".join(f"{t['bpb'][s]:.4f}" if s in t["bpb"] else "" for s in sets)
+        lines.append(f"| {t['model']} | {t['role']} | {t['params_m']:,} | {t['dtype']} | {score} | {cells} | {fert} |")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> dict:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--bpb-dir", required=True)
+    p.add_argument("--tokeval", default=None)
+    p.add_argument("--out", required=True)
+    a = p.parse_args(argv)
+    tokeval = (
+        json.loads(Path(a.tokeval).read_text(encoding="utf-8")) if a.tokeval and Path(a.tokeval).exists() else None
+    )
+    sel = rank(load_results(a.bpb_dir), tokeval)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(to_markdown(sel), encoding="utf-8")
+    out.with_suffix(".json").write_text(json.dumps(sel, indent=1), encoding="utf-8")
+    print(to_markdown(sel))
+    return sel
+
+
+if __name__ == "__main__":
+    main()
