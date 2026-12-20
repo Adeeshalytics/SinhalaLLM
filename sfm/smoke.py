@@ -95,7 +95,50 @@ def stage_tokenizers(workdir: Path) -> dict:
     return result
 
 
-STAGES = [("fixture", stage_fixture), ("corpus", stage_corpus), ("tokenizers", stage_tokenizers)]
+def stage_gpt(workdir: Path) -> dict:
+    """Phase 3: tokenize the fixture corpus, train a tiny SinhalaGPT, resume it, export, sample, score."""
+    import importlib.util
+
+    if not importlib.util.find_spec("torch"):
+        return {"skipped": "torch not installed"}
+    from sfm.eval.models import load_causal_lm
+    from sfm.gpt import data
+    from sfm.gpt.generate import complete
+    from sfm.gpt.train import TrainConfig, train
+
+    tok_spec = f"sp:{workdir / 'tok' / 'bpe.model'}"
+    corpus = str(workdir / "corpus" / "data" / "{split}" / "*.parquet")
+    meta = data.main(["--corpus", corpus, "--tokenizer", tok_spec, "--out", str(workdir / "tokens")])
+    cfg = TrainConfig(
+        preset="tiny",
+        model_overrides={"ctx_len": 64},
+        batch_size=4,
+        grad_accum=1,
+        max_tokens=30 * 4 * 64,
+        warmup_steps=3,
+        eval_every=10,
+        eval_windows=4,
+        lr=3e-3,
+    )
+    first = train(
+        cfg, workdir / "tokens", workdir / "gpt", max_minutes=10, tokenizer_spec=tok_spec, device="cpu", stop_at_step=15
+    )
+    res = train(cfg, workdir / "tokens", workdir / "gpt", max_minutes=10, tokenizer_spec=tok_spec, device="cpu")
+    assert not first["finished"] and res["finished"] and res["sessions"] == 2, res
+    model, tok, info = load_causal_lm(
+        {"name": "smoke-gpt", "kind": "sfm-gpt", "repo_id": str(workdir / "gpt" / "final")}
+    )
+    sample = complete(model, tok, "ශ්‍රී ලංකාව", max_new_tokens=10, seed=0)
+    return {
+        "train_tokens": meta["splits"]["train"]["tokens"],
+        "steps": res["step"],
+        "val_loss": round(res["best_val_loss"], 3),
+        "params": info["params"],
+        "sample_chars": len(sample),
+    }
+
+
+STAGES = [("fixture", stage_fixture), ("corpus", stage_corpus), ("tokenizers", stage_tokenizers), ("gpt", stage_gpt)]
 
 
 def main(argv: list[str] | None = None) -> None:
