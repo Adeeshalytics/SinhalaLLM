@@ -1,0 +1,26 @@
+{
+  "_comment": "Benchmark test text used for decontamination (Phase 1) and later for evaluation (Phase 6). Files listed were seen on the Hub on 2026-12-20. Gated repos need the terms accepted once on their Hub page with the same account as HF_TOKEN.",
+  "benchmarks": [
+    {
+      "name": "belebele",
+      "repo_id": "facebook/belebele",
+      "files": ["data/sin_Sinh.jsonl", "data/sin_Latn.jsonl"],
+      "gated": false,
+      "license": "cc-by-sa-4.0"
+    },
+    {
+      "name": "flores_plus",
+      "repo_id": "openlanguagedata/flores_plus",
+      "files": ["dev/sin_Sinh.jsonl", "devtest/sin_Sinh.jsonl"],
+      "gated": true,
+      "license": "cc-by-sa-4.0"
+    },
+    {
+      "name": "sinhala_mmlu",
+      "repo_id": "naist-nlp/SinhalaMMLU",
+      "files": ["TEST/**/*.json"],
+      "gated": true,
+      "license": null
+    }
+  ]
+}
