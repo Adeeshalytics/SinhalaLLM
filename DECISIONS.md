@@ -92,3 +92,25 @@ Each entry: date, decision, reason. Newest at the bottom.
     Belebele writes ව as "v" more often than our 15% default; the rate was deliberately *not* changed,
     because Belebele is test data.
 32. **Notebook 02 is split into 02a (CPU) and 02b (GPU)** so tokenizer training does not use GPU quota.
+
+## 2026-12-20 · Phase 3
+
+33. **SinhalaGPT `small`: 6 layers, d_model 384, 6 heads, context 512, ~17M parameters** with a 16K
+    vocabulary (tied embeddings). Sized so ~2 epochs of the corpus (a few hundred million tokens)
+    train in one Kaggle T4 session; about 20 tokens per parameter, near the compute-optimal ratio.
+    `base` (12 x 768, ~97M) exists but needs more tokens than we have for its size.
+34. **Architecture: pre-norm RMSNorm, RoPE, SwiGLU, no biases, tied embeddings**, the standard
+    recipe of current small LMs, so the from-scratch model is comparable in kind to the base models.
+35. **Training: AdamW (0.9, 0.95), weight decay 0.1 on matrices only, peak LR 1e-3, 300 warmup
+    steps, cosine to 1e-4, clip 1.0, 65,536 tokens per step, fp16 + GradScaler on T4.**
+36. **Batches are a pure function of (seed, step)**: random windows from a memory-mapped token file.
+    A resumed run sees exactly the batches an uninterrupted run would; a test checks that resuming
+    gives the same weights.
+37. **Tokenizer for SinhalaGPT: the 16K SentencePiece model (BPE or Unigram) with the lowest mean
+    tokens/word on Sinhala, Romanized and mixed text from the VALIDATION split**, chosen in
+    notebook 03. The test-split eval sets are not used for any choice.
+38. **Documents are separated by EOS only** (no BOS); generation and BPB scoring use EOS as the
+    "start of document" token, matching training.
+39. **SinhalaGPT is compared with baselines by BPB on the Phase 2 eval sets** (context 512, stride
+    256 instead of 1024/512 for the other models, because of its shorter context; this slightly
+    favours the longer-context models and is reported).

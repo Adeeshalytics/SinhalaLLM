@@ -180,3 +180,38 @@ with different tokenizers comparable on identical text.
 ### `sfm.eval.select_base`: the decision rule
 Written before any results: the smallest candidate within 3% of the best mean BPB over the
 Sinhala-relevant sets. Fixing the rule first prevents choosing the metric after seeing the numbers.
+
+## Phase 3: SinhalaGPT (from scratch)
+
+### `sfm.gpt.model`
+A decoder-only Transformer. Tokens → embedding → N blocks → RMSNorm → output layer that shares
+the embedding matrix. Each block is `x + Attention(RMSNorm(x))`, then `x + SwiGLU(RMSNorm(x))`.
+- **Pre-norm:** normalising *before* each sub-layer keeps a clean residual path, so deep stacks
+  train stably without warm-up tricks.
+- **RMSNorm:** divides by the root-mean-square of the vector; no mean, no bias. Computed in fp32.
+- **Causal self-attention:** queries, keys and values per head;
+  `softmax(QKᵀ/√d + mask)·V`, where the mask stops a token from seeing later tokens.
+  `manual_attention` writes this out; PyTorch's fused `scaled_dot_product_attention` is used for
+  speed, and a test checks both give the same output.
+- **RoPE:** rotates each pair of query/key dimensions by an angle proportional to the position.
+  The dot product of two rotated vectors depends only on their *distance*, so the model learns
+  relative positions. Tested: score(5,2) = score(40,37).
+- **SwiGLU:** `W2(silu(W1 x) ⊙ W3 x)`: a gated MLP, hidden size 8/3·d so it has the same
+  parameter count as a 4·d GELU MLP.
+- **Init:** N(0, 0.02); output projections of each residual branch scaled by 1/√(2·layers) so the
+  residual stream does not grow with depth. At init the loss is ≈ ln(vocab) (tested).
+
+### `sfm.gpt.data`
+The corpus is tokenized once into a flat `uint16` file (vocab < 65,536), EOS after every
+document. Training samples random 513-token windows; validation uses fixed non-overlapping windows.
+
+### `sfm.gpt.train`
+Gradient accumulation, AdamW, warmup + cosine LR, gradient clipping, fp16 with a **GradScaler**
+(multiplies the loss so small fp16 gradients don't underflow to zero, and skips a step when they
+overflow). Checkpoints are written atomically (temp file + rename) and pushed to the Hub every
+30 min and before the deadline; restarting the same command resumes. Validation bits per byte =
+val loss / (ln 2 × bytes per token of the validation split).
+
+### `sfm.gpt.generate`
+Temperature scales the logits; top-k keeps the k most likely tokens; top-p (nucleus) keeps the
+smallest set whose probability reaches p. Temperature 0 is greedy.

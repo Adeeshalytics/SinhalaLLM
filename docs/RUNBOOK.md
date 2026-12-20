@@ -94,6 +94,15 @@ Needs Phase 1 finished.
    `phase2/selection.md`. Tell Claude; Claude copies the results into `research/results/`
    and records the chosen base model in DECISIONS.md.
 
+## Phase 3: SinhalaGPT from scratch
+Needs Phase 1 and notebook 02a finished (02b is not needed).
+1. Import `notebooks/03_sinhalagpt.ipynb`, Accelerator **GPU T4 x2**, Internet **On**, secrets
+   attached, **Save & Run All**. About 1–3 GPU hours.
+2. If the last cell prints `NOT FINISHED`, run the notebook again: it continues from the checkpoint
+   in `pavithadeesha/sfm-sinhalagpt`.
+3. Done when `https://huggingface.co/datasets/pavithadeesha/sfm-results` contains
+   `phase3/training_curves.png`. Tell Claude.
+
 ## Local machine (optional)
 ```powershell
 make venv

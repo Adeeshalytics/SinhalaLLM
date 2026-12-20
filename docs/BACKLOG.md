@@ -13,3 +13,6 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 - Tune romanizer noise rates against the *real* Romanized test set's character statistics once
   it is collected (allowed by the plan; Belebele must not be used for this).
 - More sources: CulturaX `si` (gated, ~3 GB), a news corpus (NSINA), SinhaLegal; domain tags by host.
+- SinhalaGPT: use both Kaggle T4s with DDP (about 1.8x throughput); currently one GPU.
+- SinhalaGPT: KV cache in `generate` for faster sampling (only matters for the app).
+- SinhalaGPT scaling sweep (tiny/small/base at equal GPU time) to show the data/compute trade-off.
