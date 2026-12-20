@@ -10,7 +10,6 @@ peft>=0.13
 bitsandbytes>=0.45; platform_system == "Linux"
 sentencepiece>=0.2
 sacrebleu>=2.4
-datasketch>=1.6
 regex>=2024.0
 numpy>=1.26
 pandas>=2.1

@@ -1,55 +1,61 @@
 {
-  "_comment": "Corpus sources for Phase 1. Every entry starts verified=false; Phase 1 checks each id/config on the Hub, records its licence in docs/DATA_SOURCES.md and only then sets verified=true. Ids below come from the project brief and are NOT yet confirmed.",
+  "_comment": "Corpus sources for sfm.data_build. Repo ids, file patterns, licences and columns were checked against the Hub on 2026-12-20 (see docs/DATA_SOURCES.md). Columns marked optional are used only if present in the parquet schema.",
   "sources": [
     {
       "name": "fineweb2",
-      "type": "hf",
+      "type": "hf_files",
       "repo_id": "HuggingFaceFW/fineweb-2",
-      "config": "sin_Sinh",
-      "split": "train",
+      "files": ["data/sin_Sinh/train/*.parquet", "data/sin_Sinh/test/*.parquet"],
       "text_field": "text",
+      "id_field": "id",
+      "url_field": "url",
       "domain": "web",
       "enabled": true,
       "gated": false,
-      "verified": false,
-      "license": null
+      "verified": true,
+      "license": "odc-by"
     },
     {
       "name": "wikipedia",
-      "type": "hf",
+      "type": "hf_files",
       "repo_id": "wikimedia/wikipedia",
-      "config": null,
-      "split": "train",
+      "files": ["20231101.si/*.parquet"],
       "text_field": "text",
+      "id_field": "id",
+      "url_field": "url",
       "domain": "wiki",
+      "skip_filters": ["blocklist"],
+      "_skip_note": "Encyclopedic text mentions blocklist words legitimately (film titles, the article on pornography, Roman numerals).",
       "enabled": true,
       "gated": false,
-      "verified": false,
-      "license": null,
-      "_note": "config is the dump date + '.si' (e.g. '<YYYYMMDD>.si'); Phase 1 picks the latest that exists"
+      "verified": true,
+      "license": "cc-by-sa-3.0 / gfdl"
     },
     {
       "name": "culturax",
-      "type": "hf",
+      "type": "hf_files",
       "repo_id": "uonlp/CulturaX",
-      "config": "si",
-      "split": "train",
+      "files": ["si/*.parquet"],
       "text_field": "text",
+      "id_field": null,
+      "url_field": "url",
       "domain": "web",
       "enabled": false,
       "gated": true,
       "verified": false,
       "license": null,
-      "_note": "gated: accept terms on the Hub page first; check redistribution terms"
+      "_note": "Files si/si_part_00000..00001.parquet (~3.0 GB) exist. Gated: accept terms on the Hub page, then verify columns and licence before enabling."
     },
     {
       "name": "local",
       "type": "local",
-      "path": "data/local/*.txt",
+      "path": "data/local/*",
+      "text_field": "text",
       "domain": "other",
       "enabled": false,
       "verified": true,
-      "license": "user-provided"
+      "license": "user-provided",
+      "_note": ".txt = one document per file; .jsonl = one document per line with a 'text' field"
     }
   ]
 }

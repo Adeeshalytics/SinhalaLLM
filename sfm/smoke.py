@@ -35,7 +35,25 @@ def stage_fixture(workdir: Path) -> dict:
     return {"docs": len(docs), "bytes": n_bytes, "non_nfc_docs": non_nfc, "kinds": dict(sorted(kinds.items()))}
 
 
-STAGES = [("fixture", stage_fixture)]
+def stage_corpus(workdir: Path) -> dict:
+    """Phase 1: full corpus build on the fixture (local source, fixture benchmark text)."""
+    from sfm.data_build import BuildConfig, build
+
+    docs = fixtures.read_jsonl(workdir / "fixture.jsonl")
+    src = [{"name": "fixture", "type": "local", "path": str(workdir / "fixture.jsonl"), "enabled": True}]
+    bench = [docs[0]["text"][:120]]  # pretend the first document is benchmark text
+    cfg = BuildConfig(out_dir=str(workdir / "corpus"), boilerplate_min_docs=3)
+    stats = build(src, cfg, bench)
+    assert stats["funnel"]["after_decontam"]["docs"] > 0
+    for chart in ("size_by_source", "script_mix", "doc_length", "filter_funnel"):
+        assert (workdir / "corpus" / "charts" / f"{chart}.png").exists()
+    return {
+        "kept_docs": stats["funnel"]["after_decontam"]["docs"],
+        "removed": {k: v["docs"] for k, v in stats["removed"].items()},
+    }
+
+
+STAGES = [("fixture", stage_fixture), ("corpus", stage_corpus)]
 
 
 def main(argv: list[str] | None = None) -> None:

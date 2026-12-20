@@ -55,6 +55,13 @@ REAL_WORDS = [
 
 ENGLISH_WORDS = ["phone", "meeting", "office", "update", "online", "computer", "bus", "exam", "class", "results"]
 
+ENGLISH_SENTENCES = [
+    "The bus to the office was late again this morning, so the meeting started without us.",
+    "Results for the exam will be published online next week, according to the school.",
+    "Please update the computer before the class starts, otherwise the software will not run.",
+    "The weather was pleasant and many families spent the afternoon near the lake.",
+]
+
 # Hand-written Romanized ("Singlish") lines: fixture only, never evaluation data.
 ROMANIZED_LINES = [
     "mama heta enawa",
@@ -160,12 +167,18 @@ def make_corpus(n_clean: int = 60, seed: int = 0) -> list[dict]:
 
     for _ in range(n):
         add("mixed", document(rng, english_rate=0.3))
-        add("romanized", "\n".join(rng.sample(ROMANIZED_LINES, 3)))
-        add("english", "The bus to the office was late again this morning, so the meeting started without us.")
-        add("html", f"<div class='post'><p>{paragraph(rng)}</p><a href='https://example.lk/x?id=1'>link</a></div>")
-        add("boilerplate", paragraph(rng) + "\n" + "\n".join(BOILERPLATE))
+        add("romanized", " ".join(rng.choices(ROMANIZED_LINES, k=14)))
+        add("english", " ".join(rng.sample(ENGLISH_SENTENCES, len(ENGLISH_SENTENCES))))
+        add(
+            "html",
+            f"<div class='post'><p>{paragraph(rng, (5, 8))}</p><a href='https://example.lk/x?id=1'>link</a></div>",
+        )
+        add("boilerplate", paragraph(rng, (5, 8)) + "\n" + "\n".join(BOILERPLATE))
         add("short", word(rng))
-        add("symbols", "### $$$ 123 456 *** --- !!! ??? " + word(rng) + " ### 789 %%%")
+        add(
+            "symbols",
+            " ".join(f"{word(rng)} ### $$$ {rng.randint(0, 999)} *** ~~~ ^^^ <<>> ||| {{}}" for _ in range(12)),
+        )
         add("non_nfc", _denormalize(document(rng)))
         add("stray_zw", _insert_stray_zw(document(rng), rng))
         line = sentence(rng)
