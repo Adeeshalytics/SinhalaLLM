@@ -62,3 +62,33 @@ Each entry: date, decision, reason. Newest at the bottom.
     fp16 below capability 8.0, so training uses fp16 + GradScaler on T4/P100.
 23. **Two T4s are available** in the "GPU T4 x2" setting. Phases 3–4 start single-GPU; using both
     (DDP) is a later optimisation, logged in the backlog.
+
+## 2026-12-20 · Phase 2
+
+24. **Base-model selection rule, fixed before any results exist** (`sfm/eval/select_base.py`):
+    score = mean BPB over sinhala, romanized_synth, mixed_synth, romanized_belebele (and
+    romanized_real if collected); English is reported, not scored. Choose the *smallest* candidate
+    within 3% of the best score, because free compute buys more CPT tokens for a smaller model.
+    SinLlama and Llama-3-8B are references, never chosen.
+25. **Candidates widened to Qwen3-0.6B/1.7B-Base and Gemma-3-270M**, besides Qwen2.5-0.5B/1.5B and
+    Gemma-3-1B: all are recent, multilingual, open, and fit QLoRA on one T4.
+26. **SinLlama is run from `unsloth/llama-3-8b`**, which has the same file hashes as the gated Meta
+    repo. Loading follows the model card exactly (extended tokenizer, resize to 139,336, adapter).
+    Both 8B models are evaluated in 4-bit NF4, on at most 500 texts per set; BPB in 4-bit is
+    reported as such.
+27. **Gemma is evaluated in float32**, other models in float16; any non-finite fp16 result is rerun
+    in float32 automatically.
+28. **BPB protocol:** one prefix token (BOS, else EOS) per text so every byte is scored; texts longer
+    than 1,024 tokens use sliding windows (stride 512) that score each token once.
+29. **Eval sets are paragraphs from the corpus test split** (200–1,500 chars, ≥95% Sinhala letters),
+    with romanized_synth and mixed_synth made from the *same* paragraphs (paired), eval-only seeds;
+    English from English Wikipedia; Belebele `sin_Latn` passages as human Romanized text. Files are
+    frozen with SHA-256 hashes in a manifest that every loader checks.
+30. **Tokenizers are trained on corpus text with 15% synthetic Singlish/mixed text** (2/3 Romanized,
+    1/3 mixed), plus a 0% ablation at 16K, so the "Sinhala-aware tokenizer" also covers Romanized
+    Sinhala. 8K/16K/32K for BPE and Unigram. About 400M characters of training text.
+31. **Romanizer defaults are general Singlish conventions, not fitted to any eval data.** I compared
+    the deterministic output with one Belebele `sin_Latn` passage once as a sanity check. It showed
+    Belebele writes ව as "v" more often than our 15% default; the rate was deliberately *not* changed,
+    because Belebele is test data.
+32. **Notebook 02 is split into 02a (CPU) and 02b (GPU)** so tokenizer training does not use GPU quota.

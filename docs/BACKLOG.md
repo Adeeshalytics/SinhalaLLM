@@ -8,4 +8,8 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
   measure the effect on tokenizer fertility and BPB.
 - Sinhala-language blocklist terms, chosen from reviewing real removed/kept samples.
 - Use both Kaggle T4s (DDP / `accelerate`) for SinhalaGPT and CPT once single-GPU runs work.
+- Romanizer agreement with Belebele `sin_Latn` (chrF of romanize(sin_Sinh) vs sin_Latn) as a
+  reported diagnostic in Phase 6, without tuning on it.
+- Tune romanizer noise rates against the *real* Romanized test set's character statistics once
+  it is collected (allowed by the plan; Belebele must not be used for this).
 - More sources: CulturaX `si` (gated, ~3 GB), a news corpus (NSINA), SinhaLegal; domain tags by host.

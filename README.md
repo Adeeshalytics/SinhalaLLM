@@ -17,7 +17,7 @@ Tokenization, Continued Pretraining and Synthetic Romanization.*
 | --- | --- | --- |
 | 0 | Scaffold, tests, CI, runbook | done |
 | 1 | Corpus pipeline (clean, dedup, decontaminate, split) | code done; full Kaggle run pending |
-| 2 | Tokenizers, romanizer, base-model selection by BPB | not started |
+| 2 | Tokenizers, romanizer, base-model selection by BPB | code done; Kaggle runs pending |
 | 3 | SinhalaGPT from scratch | not started |
 | 4 | Continued pretraining (CPT) | not started |
 | 5 | Instruction tuning, merge, GGUF | not started |

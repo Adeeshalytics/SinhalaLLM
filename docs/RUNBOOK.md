@@ -79,6 +79,21 @@ after that each phase only asks you to run a notebook.
    .venv\Scripts\hf.exe auth login
    ```
 
+## Phase 2: tokenizers and base-model baselines
+Needs Phase 1 finished.
+1. Optional but recommended: request access to Gemma (Google approves within minutes to hours):
+   https://huggingface.co/google/gemma-3-1b-pt and https://huggingface.co/google/gemma-3-270m.
+   Without it, the Gemma models are skipped and reported as skipped.
+2. **02a (CPU):** import `notebooks/02a_tokenizers.ipynb`, Accelerator **None**, Internet **On**,
+   secrets attached, **Save & Run All**. About 1–3 hours.
+3. **02b (GPU):** when 02a is done, import `notebooks/02b_baselines.ipynb`, Accelerator
+   **GPU T4 x2**, Internet **On**, secrets attached, **Save & Run All**. About 2–3 GPU hours
+   (it downloads ~16 GB for the two 8B models). If it stops early, run it again: finished models
+   are skipped.
+4. Done when `https://huggingface.co/datasets/pavithadeesha/sfm-results` contains
+   `phase2/selection.md`. Tell Claude; Claude copies the results into `research/results/`
+   and records the chosen base model in DECISIONS.md.
+
 ## Local machine (optional)
 ```powershell
 make venv

@@ -126,3 +126,57 @@ document cannot sit in train.
 n_chars, n_bytes, text), `stats.json` (funnel, removals per rule with bytes, per source,
 split, script and domain, top hosts, length histogram), `samples.jsonl` (reservoir sample of 50
 kept docs), `removed_examples.jsonl` (first examples per rule), four charts, and a dataset card.
+
+## Phase 2: tokenizers, romanizer, baselines
+
+### `sfm.romanize`: Sinhala → Singlish
+Each Sinhala word is parsed into syllable **units**: a consonant (or none, for an independent
+vowel) plus a vowel. A consonant on its own carries the inherent "a" (ක → "ka"), a vowel sign
+replaces it (කා → "kaa"), and the virama removes it (ක් → "k"). ZWJ is ignored, so ශ්‍රී and ශ්රී
+both give "shrii". Anusvara adds "n", visarga "h".
+
+- **Deterministic mode:** one careful spelling per character: long vowels doubled, dental ත "th"
+  vs retroflex ට "t", ව "w".
+- **Noisy mode:** each rule fires with its own probability (`NoiseConfig`): shorten long vowels,
+  "ae" → "a", drop aspiration (dh → d), swap t/th, w → v, collapse geminates (අම්මා "ammaa" →
+  "amaa"), drop a word-final "a", anusvara as "ng", capitalise sentence starts.
+- **Mixed mode:** additionally leaves about 35% of words in Sinhala script.
+
+Rules act on units, not on the output string, so "shorten a long vowel" can never touch a
+consonant. Every consonant × vowel-sign combination has a unit test. Seeds are per document,
+and eval seeds come from the namespace `eval:<id>`, which training never uses.
+
+### `sfm.tokenizer`: SentencePiece
+- **BPE** starts from characters and repeatedly merges the most frequent adjacent pair.
+- **Unigram** starts from a large candidate vocabulary and prunes the pieces whose removal
+  hurts corpus likelihood least; it then picks the most probable segmentation per word.
+- **Settings:** byte fallback (unseen characters become UTF-8 byte pieces, so there is never an
+  `<unk>` and decoding is lossless), identity normalisation (the corpus is already NFC;
+  SentencePiece's default NFKC would rewrite text), digits split, extra spaces kept.
+- `Tok` / `SPTok` / `HFTok` give one interface (encode, decode, pieces) for our models and every
+  base model's tokenizer.
+
+### `sfm.eval.sets`: frozen eval sets
+Paragraphs from the corpus **test split** (never trained on). romanized_synth and mixed_synth are
+the *same* paragraphs transliterated, so differences between sets are caused by script alone.
+Each file's SHA-256 is stored in `manifest.json` and checked on every load.
+
+### `sfm.eval.tokenizer_eval`: efficiency
+Tokens per word (fertility), characters and bytes per token, byte-fallback share, vocabulary
+utilisation, round-trip exactness and encode speed. Fertility is a cost: a model sees a fixed
+number of tokens per step and per context, so a tokenizer that needs 3× more tokens per word
+gives 3× less Sinhala per step and per context window.
+
+### `sfm.eval.bpb`: bits per byte
+`BPB = Σ NLL (nats) / (ln 2 × UTF-8 bytes)`. Dividing by bytes instead of tokens makes models
+with different tokenizers comparable on identical text.
+- **Prefix:** each text gets a BOS (or EOS) prefix, so its first token is also predicted.
+- **Sliding windows:** long texts use windows of `max_len` that advance by `stride`; each
+  window scores only tokens not yet scored, so every token is scored once with at least
+  `max_len − stride` tokens of context.
+- **Batching:** windows are sorted by length and batched under a token budget, because full
+  logits for a 260K vocabulary are large. Log-probabilities are computed in float32.
+
+### `sfm.eval.select_base`: the decision rule
+Written before any results: the smallest candidate within 3% of the best mean BPB over the
+Sinhala-relevant sets. Fixing the rule first prevents choosing the metric after seeing the numbers.
