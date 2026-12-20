@@ -1,0 +1,84 @@
+# Runbook: what you (the owner) do
+
+Everything else is code. Each step says exactly where to click. Do the one-time setup once;
+after that each phase only asks you to run a notebook.
+
+## One-time setup
+
+### 1. Hugging Face account and token
+1. Sign up at https://huggingface.co/join (free). Your username is your **HF_USER**.
+2. Go to https://huggingface.co/settings/tokens → **Create new token**.
+3. Token type: **Write** (simplest). If you prefer fine-grained, give it write access to repos
+   under your own namespace, plus "read access to contents of all public gated repos you can access".
+4. Name it `sfm-kaggle`, create it, copy it. This is your **HF_TOKEN**. Don't paste it in chat,
+   in a notebook cell or in git.
+5. Gated models/datasets: open each gated page listed in the phase report (e.g. Llama-3 for the
+   SinLlama baseline, CulturaX) while logged in and click **Agree / Request access**. Access to
+   some is granted by a person and can take a while, so do this early when a phase asks.
+
+### 2. Kaggle account, GPU and secrets
+1. Sign up at https://www.kaggle.com (free).
+2. **Phone verification** (needed for GPU and internet): https://www.kaggle.com/settings →
+   Phone verification → verify.
+3. Create a notebook: https://www.kaggle.com/code → **New Notebook**.
+4. In the notebook's right-hand panel → **Session options**:
+   - Accelerator: **GPU T4 x2** (or P100). Leave as None for CPU-only notebooks.
+   - Internet: **On**.
+5. Add secrets: menu **Add-ons → Secrets → Add a new secret**:
+   - Label `HF_TOKEN`, value = your token.
+   - Label `HF_USER`, value = your Hugging Face username.
+   Tick **attach** for both in that notebook. Secrets are per account but must be attached to
+   each new notebook (the same Add-ons → Secrets panel, toggle them on).
+6. GPU quota: shown at https://www.kaggle.com/settings (about 30 GPU hours per week, sessions
+   up to 12 h). Our notebooks stop themselves before `MAX_MINUTES`.
+
+### 3. Push this repo to GitHub
+1. Create an empty **public** repo named `sinhala-foundation-model` at https://github.com/new
+   (no README, no licence, no .gitignore: the repo already has them). Public is simplest
+   because Kaggle clones it without credentials.
+2. In PowerShell, in the project folder:
+   ```powershell
+   git remote add origin https://github.com/<your-github-username>/sinhala-foundation-model.git
+   git push -u origin main
+   ```
+   Git will open a browser to sign in to GitHub the first time.
+3. Check the **Actions** tab on GitHub: the `tests` workflow should go green within ~2 minutes.
+4. Tell Claude your GitHub username and HF username, so notebook defaults can be filled in
+   and you never have to edit a CONFIG cell for them.
+
+### 4. Environment check notebook (≈3 minutes of GPU)
+1. On Kaggle: **New Notebook → File → Import Notebook**. Either give it the raw link
+   `https://raw.githubusercontent.com/<your-github-username>/sinhala-foundation-model/main/notebooks/00_env_check.ipynb`
+   or download that file from GitHub and upload it. (Kaggle's import dialog changes from time
+   to time; any option that accepts an .ipynb works.)
+2. Set Accelerator **GPU T4 x2**, Internet **On**, attach secrets `HF_TOKEN` and `HF_USER`.
+3. In the first code cell, set `REPO_URL` to your repo URL (until Claude fills it in).
+4. **Run All**. Success looks like: `HF login OK as <you>`, `fp16 autocast matmul OK`,
+   `HF write OK`, the test summary `... passed`, and `[smoke] all stages passed`.
+5. It creates a private dataset `<HF_USER>/sfm-scratch` to prove write access; you can delete it
+   any time from its Settings page.
+
+## Running any phase notebook
+1. Import the notebook from GitHub as in step 4.1 (re-import after each phase to get the new version).
+2. Set Accelerator as the notebook's first markdown cell says, Internet **On**, attach both secrets.
+3. **Run All** (or **Save Version → Save & Run All (Commit)** to run in the background without
+   keeping the tab open; this is the recommended way for long jobs).
+4. If a session dies or hits `MAX_MINUTES`, just run it again: it resumes from the last
+   checkpoint on the Hub.
+
+## Local machine (optional)
+```powershell
+make venv
+make install-dev
+make check
+```
+`make` comes from Chocolatey (already installed). Local Python is 3.12; CI uses 3.11.
+
+## Troubleshooting
+| Symptom | Fix |
+| --- | --- |
+| `Secret 'HF_TOKEN' not found` | Add-ons → Secrets → toggle the secret on for this notebook. |
+| `git clone` fails | Internet must be On; repo must be public; check `REPO_URL`. |
+| `401`/`403` from the Hub | Token is read-only or gated access not granted; see step 1. |
+| No GPU in `nvidia-smi` | Session options → Accelerator → GPU; phone must be verified. |
+| Out of GPU quota | Wait for the weekly reset, or use Colab (same notebook; add secrets in Colab's key icon). |
