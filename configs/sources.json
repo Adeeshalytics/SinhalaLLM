@@ -1,0 +1,55 @@
+{
+  "_comment": "Corpus sources for Phase 1. Every entry starts verified=false; Phase 1 checks each id/config on the Hub, records its licence in docs/DATA_SOURCES.md and only then sets verified=true. Ids below come from the project brief and are NOT yet confirmed.",
+  "sources": [
+    {
+      "name": "fineweb2",
+      "type": "hf",
+      "repo_id": "HuggingFaceFW/fineweb-2",
+      "config": "sin_Sinh",
+      "split": "train",
+      "text_field": "text",
+      "domain": "web",
+      "enabled": true,
+      "gated": false,
+      "verified": false,
+      "license": null
+    },
+    {
+      "name": "wikipedia",
+      "type": "hf",
+      "repo_id": "wikimedia/wikipedia",
+      "config": null,
+      "split": "train",
+      "text_field": "text",
+      "domain": "wiki",
+      "enabled": true,
+      "gated": false,
+      "verified": false,
+      "license": null,
+      "_note": "config is the dump date + '.si' (e.g. '<YYYYMMDD>.si'); Phase 1 picks the latest that exists"
+    },
+    {
+      "name": "culturax",
+      "type": "hf",
+      "repo_id": "uonlp/CulturaX",
+      "config": "si",
+      "split": "train",
+      "text_field": "text",
+      "domain": "web",
+      "enabled": false,
+      "gated": true,
+      "verified": false,
+      "license": null,
+      "_note": "gated: accept terms on the Hub page first; check redistribution terms"
+    },
+    {
+      "name": "local",
+      "type": "local",
+      "path": "data/local/*.txt",
+      "domain": "other",
+      "enabled": false,
+      "verified": true,
+      "license": "user-provided"
+    }
+  ]
+}
