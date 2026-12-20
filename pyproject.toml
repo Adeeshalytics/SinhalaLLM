@@ -35,4 +35,4 @@ select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"notebooks/src/*.py" = ["E402", "I001"]
+"notebooks/src/*.py" = ["E402", "I001", "F821"]  # names come from included cells; full notebooks are linted in tests/test_repo.py

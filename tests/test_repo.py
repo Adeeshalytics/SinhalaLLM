@@ -75,3 +75,30 @@ def test_smoke_runs():
     r = subprocess.run([sys.executable, "-m", "sfm.smoke"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     assert "all stages passed" in r.stdout
+
+
+def test_include_fragment(tmp_path):
+    (tmp_path / "_frag.py").write_text("# %%\nshared = 1\n", encoding="utf-8")
+    src = "# %%\nCONFIG = 1\n# %% [include] _frag\n\n# %%\nafter = 2\n"
+    cells = build_notebooks.parse_cells(src, tmp_path)
+    assert [c["lines"] for c in cells] == [["CONFIG = 1"], ["shared = 1"], ["after = 2"]]
+
+
+def test_fragments_not_built_alone():
+    assert not (ROOT / "notebooks" / "_bootstrap.ipynb").exists()
+
+
+def test_assembled_notebooks_lint_clean():
+    """Undefined names / unused imports across the full notebook (CONFIG + bootstrap + body)."""
+    for nb_path in sorted((ROOT / "notebooks").glob("*.ipynb")):
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        code = "\n\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code") + "\n"
+        r = subprocess.run(
+            [sys.executable, "-m", "ruff", "check", "--select", "F", "--stdin-filename", nb_path.stem + ".py", "-"],
+            input=code,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=ROOT,
+        )
+        assert r.returncode == 0, f"{nb_path.name}:\n{r.stdout}"

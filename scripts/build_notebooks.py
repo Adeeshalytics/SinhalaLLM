@@ -5,6 +5,9 @@ Sources are plain Python so they diff well and pass lint:
     # # Title
     # %%
     print("code cell")
+    # %% [include] _bootstrap
+      -> inlines the cells of notebooks/src/_bootstrap.py (files starting with "_" are
+         shared fragments and are not built on their own)
 
     python scripts/build_notebooks.py           # write notebooks/*.ipynb
     python scripts/build_notebooks.py --check   # fail if any .ipynb is stale
@@ -22,12 +25,12 @@ SRC = ROOT / "notebooks" / "src"
 OUT = ROOT / "notebooks"
 
 
-def parse_cells(source: str) -> list[dict]:
+def parse_cells(source: str, src_dir: Path = SRC) -> list[dict]:
     cells: list[dict] = []
     kind, lines = None, []
 
     def flush() -> None:
-        if kind is None:
+        if kind is None or kind == "include":
             return
         body = lines[:]
         while body and not body[-1].strip():
@@ -42,6 +45,11 @@ def parse_cells(source: str) -> list[dict]:
     for line in source.splitlines():
         if line.startswith("# %%"):
             flush()
+            if "[include]" in line:
+                name = line.split("[include]", 1)[1].strip()
+                cells.extend(parse_cells((src_dir / f"{name}.py").read_text(encoding="utf-8"), src_dir))
+                kind, lines = "include", []
+                continue
             kind = "markdown" if "[markdown]" in line else "code"
             lines = []
         elif kind is not None:
@@ -82,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--check", action="store_true")
     a = p.parse_args(argv)
     stale = []
-    for src in sorted(SRC.glob("*.py")):
+    for src in sorted(f for f in SRC.glob("*.py") if not f.name.startswith("_")):
         out = OUT / (src.stem + ".ipynb")
         text = render(src)
         if a.check:
