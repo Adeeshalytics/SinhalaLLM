@@ -60,6 +60,25 @@ after that each phase only asks you to run a notebook.
 4. If a session dies or hits `MAX_MINUTES`, just run it again: it resumes from the last
    checkpoint on the Hub.
 
+## Phase 1: build the corpus (CPU, no GPU quota)
+1. While logged in to Hugging Face as the token's owner, open both pages and click the
+   button to accept the terms (access is granted automatically):
+   - https://huggingface.co/datasets/openlanguagedata/flores_plus
+   - https://huggingface.co/datasets/naist-nlp/SinhalaMMLU
+2. Import `notebooks/01_corpus.ipynb`
+   (`https://raw.githubusercontent.com/Adeeshalytics/SinhalaLLM/main/notebooks/01_corpus.ipynb`).
+3. Session options: Accelerator **None**, Internet **On**, attach `HF_TOKEN` and `HF_USER`.
+4. **Save Version → Save & Run All (Commit)**. It takes about 1–3 hours; you can close the tab.
+   If it stops within the first minute with "Could not fetch benchmark ... accept the terms",
+   redo step 1.
+5. Done when https://huggingface.co/datasets/pavithadeesha/sfm-corpus-si shows `stats.json`
+   and a `charts/` folder. The notebook's last cells print the report and 10 sample documents.
+6. So Claude can read the private results (`stats.json`) for the phase write-up, log in once
+   on this laptop (paste the token when asked; it's stored in your user profile, not in the repo):
+   ```powershell
+   .venv\Scripts\hf.exe auth login
+   ```
+
 ## Local machine (optional)
 ```powershell
 make venv

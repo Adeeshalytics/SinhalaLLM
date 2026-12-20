@@ -55,3 +55,74 @@ Authored as percent-format Python in `notebooks/src/`, built to `.ipynb` by
 `scripts/build_notebooks.py`. Every notebook starts with a CONFIG cell, clones the repo,
 installs the package, reads secrets and resumes from the Hub, so the notebook holds no logic
 of its own: everything testable lives in `sfm/`.
+
+## Phase 1: corpus pipeline (`sfm.data_build`)
+
+```
+sources ─► stage A (parallel) ─► stage_a.jsonl ─► boilerplate set ─► stage B (features parallel,
+           strip markup            + line counts      lines in ≥30 docs    decisions sequential)
+           NFC, joiners                                                    ─► parquet shards + stats + charts ─► Hub
+```
+
+**Why two stages.** Boilerplate ("Share on Facebook", "© 2024 All rights reserved") can only be
+recognised by looking across the whole corpus: a line is boilerplate if it appears in many
+different documents. Stage A cleans each document and counts its short lines (≤200 chars,
+each line once per document, exact-duplicate documents skipped so a syndicated article does
+not make its own sentences look like boilerplate). Stage B then removes those lines and makes
+every keep/drop decision.
+
+**Why decisions are sequential.** Deduplication is order-dependent ("keep the first copy"),
+so worker processes compute the expensive, order-free features (cleaned text, MinHash
+signature, benchmark n-gram matches) and the main process applies the rules in a fixed order.
+The output is identical with 0 or N workers (there is a test for this). `Pool.imap` is fed in
+bounded windows because it otherwise reads its whole input into memory.
+
+### `sfm.text`: cleaning and filters
+- `strip_markup`: removes `<script>/<style>`, comments and tags (block tags become newlines),
+  decodes HTML entities, deletes URLs and e-mail addresses.
+- `normalize`: NFC (so ෙ + ා and ො become one code point), deletes invisible and control
+  characters (soft hyphen, BOM, zero-width space, bidi marks), then `fix_joiners` keeps a
+  ZWJ only in `virama + ZWJ + consonant` (yansaya, rakaransaya, repaya) or
+  `consonant + ZWJ + virama` (touching letters) and drops every other ZWJ/ZWNJ.
+- `quality_reason` returns the first failed rule, in this order: too_short (<200 chars),
+  too_long, too_few_words (<20), broken_chars (U+FFFD), low_sinhala_ratio (<0.5 of letters
+  Sinhala, so code-switched text survives), symbol_ratio (>0.10), digit_ratio (>0.20),
+  repeated_lines (>30% of lines repeat), blocklist (>2 whole-word hits).
+- Blocklist words match whole words only, and the filter is skipped for Wikipedia
+  (`skip_filters` in `configs/sources.json`). Before this, Wikipedia lost articles for Roman
+  numerals ("chapter xxxvii"), the film *Casino Royale* and the encyclopedia article on pornography.
+
+### `sfm.dedup`: exact and near-duplicate removal
+- **Exact:** BLAKE2b-128 of lower-cased, whitespace-collapsed text; first copy wins.
+- **Near (MinHash + LSH):** each document becomes the set of its character 5-grams. For
+  128 hash functions h_i, the signature is min over the set of h_i(x). The probability that
+  two documents share a signature slot equals their Jaccard similarity, so the share of equal
+  slots estimates Jaccard (standard error ≤ 0.045 with 128 slots).
+- Comparing every pair is O(N²). LSH splits the signature into 16 bands of 8 rows; two
+  documents are compared only if some band is identical. P(candidate) = 1 − (1 − s⁸)¹⁶:
+  0.03 at s = 0.5, 0.92 at s = 0.8, 0.99 at s = 0.85. Candidates are confirmed with
+  estimated Jaccard ≥ 0.8.
+- Implemented directly in numpy rather than with `datasketch`: n-gram hashes are computed
+  with a vectorised polynomial rolling hash + splitmix64 mixing, permutations are
+  multiply-shift hashes. No per-shingle Python calls and no Python `hash()` (which is salted per
+  process), so results are identical across workers and reruns. About 10 ms per 5,000-char document.
+
+### `sfm.decontam`: benchmark overlap
+Every 50-character window of Belebele (`sin_Sinh`, `sin_Latn`), FLORES+ (`sin_Sinh` dev +
+devtest) and SinhalaMMLU test text is hashed into one sorted array. A document is dropped if
+any of its own 50-character windows is in the array (binary search with `np.searchsorted`;
+`np.isin` re-sorts the table on every call and was ~1,600× slower). Benchmark files are read
+schema-agnostically: every string ≥ 50 chars in a JSON record is used, so we never depend on
+guessed column names.
+
+### Splits
+`split_of(id)` = BLAKE2b(id) mod 100: 0 → test, 1 → validation, else train (98/1/1).
+It depends only on the document id, so it is stable across reruns, worker counts and added
+sources. Deduplication runs on the whole corpus before splitting, so a near-copy of a test
+document cannot sit in train.
+
+### Outputs
+`data/{train,validation,test}/*.parquet` (id, source, domain, url, script, sinhala_ratio,
+n_chars, n_bytes, text), `stats.json` (funnel, removals per rule with bytes, per source,
+split, script and domain, top hosts, length histogram), `samples.jsonl` (reservoir sample of 50
+kept docs), `removed_examples.jsonl` (first examples per rule), four charts, and a dataset card.
