@@ -2,6 +2,7 @@
 # CPU-only CI installs requirements-dev.txt instead (plus CPU torch from Phase 2 on).
 torch>=2.3
 transformers>=4.56
+safetensors>=0.4
 tokenizers>=0.20
 datasets>=3.0
 huggingface_hub>=0.25

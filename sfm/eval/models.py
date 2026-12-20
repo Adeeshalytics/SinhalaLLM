@@ -8,6 +8,8 @@ Spec fields:
   adapter     optional: PEFT adapter repo applied on top (e.g. SinLlama)
   resize_vocab optional: resize embeddings before loading the adapter (vocab-extended adapters)
   max_texts   optional: cap texts per eval set for slow (8B) models
+  kind        optional: "sfm-gpt" for our from-scratch model. repo_id is then a local folder or a Hub
+              model repo holding `final/` (config.json, model.safetensors, tokenizer.model)
 """
 
 from __future__ import annotations
@@ -15,8 +17,40 @@ from __future__ import annotations
 from sfm.tokenizer import HFTok
 
 
+def load_sfm_gpt(spec: dict, token: str | None = None, device: str | None = None):
+    """SinhalaGPT export folder -> (model, SPTok, info). Scored with EOS as prefix, as in training."""
+    from pathlib import Path
+
+    import torch
+
+    from sfm.env import device_report
+    from sfm.gpt.train import load_model
+    from sfm.tokenizer import SPTok
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    folder = Path(spec["repo_id"])
+    if not folder.is_dir():
+        from huggingface_hub import snapshot_download
+
+        folder = Path(snapshot_download(spec["repo_id"], allow_patterns=["final/*"], token=token)) / "final"
+    model = load_model(folder, device)
+    tok = SPTok(str(folder / "tokenizer.model"), name=spec["name"])
+    info = {
+        "dtype": "float32",
+        "params": model.num_params(),
+        "vocab": tok.vocab_size,
+        "device": device,
+        "ctx_len": model.cfg.ctx_len,
+        "prefix_id": tok.eos_id,
+        **device_report(),
+    }
+    return model, tok, info
+
+
 def load_causal_lm(spec: dict, token: str | None = None, device: str | None = None):
-    """Returns (model, HFTok, info). The model is on GPU if one is available."""
+    """Returns (model, tokenizer, info). The model is on GPU if one is available."""
+    if spec.get("kind") == "sfm-gpt":
+        return load_sfm_gpt(spec, token, device)
     import torch
     from transformers import AutoModelForCausalLM
 

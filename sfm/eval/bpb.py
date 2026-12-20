@@ -139,11 +139,14 @@ def evaluate_model(
     from sfm.eval.models import load_causal_lm
 
     model, tok, info = load_causal_lm(spec, token)
+    if info.get("ctx_len") and info["ctx_len"] < max_len:  # models with a short context (SinhalaGPT: 512)
+        max_len, stride = info["ctx_len"], min(stride, info["ctx_len"] // 2)
+    prefix = info.get("prefix_id", prefix_token(tok))
     result = {"model": spec["name"], "spec": spec, "load": info, "max_len": max_len, "stride": stride, "sets": {}}
     for sname, items in sets.items():
         texts = [x["text"] for x in items][: spec.get("max_texts") or max_texts]
         t0 = time.time()
-        r = score_texts(model, tok.encode, texts, prefix_token(tok), max_len, stride, token_budget)
+        r = score_texts(model, tok.encode, texts, prefix, max_len, stride, token_budget)
         r["seconds"] = round(time.time() - t0, 1)
         r["texts"] = len(texts)
         result["sets"][sname] = r
