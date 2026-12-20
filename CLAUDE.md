@@ -11,11 +11,12 @@ Romanized Sinhala ("Singlish") and mixed Sinhala/English. Full brief: README.md 
 ## Hard constraints
 - Budget USD 0. Compute: Kaggle free GPU (T4/P100, ~30 h/week, 12 h sessions), Colab as backup,
   laptop CPU for preprocessing. No paid APIs, no Docker, no databases.
-- T4 has no bf16: train in fp16 with GradScaler, or QLoRA.
+- T4 has no bf16: train in fp16 with GradScaler, or QLoRA. Pick the dtype with `sfm.env.amp_dtype()`;
+  never trust `torch.cuda.is_bf16_supported()`, which returns True on a T4 (emulated bf16).
 - Every GPU job is resumable: checkpoint about every 30 min, push to HF Hub, and stop cleanly
   before the session limit via `--max-minutes` (use `sfm.env.Deadline`).
 - Large files (data, checkpoints, weights, tokenizer models, GGUF) never go in git; they go to HF Hub.
-- Python 3.11 target (CI); the package must also work on 3.12.
+- Python: Kaggle runs 3.13 (torch 2.11, CUDA 13); CI tests 3.11 and 3.13; local dev uses 3.12.
 
 ## Honesty rules
 - NEVER invent dataset names, configs, column names, model ids or results.

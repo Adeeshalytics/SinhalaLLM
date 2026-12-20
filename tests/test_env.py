@@ -48,3 +48,10 @@ def test_set_seed_and_report():
     assert random.random() == a
     rep = env.device_report()
     assert rep["runtime"] in {"kaggle", "colab", "local"}
+
+
+def test_native_bf16_by_capability():
+    assert not env.has_native_bf16((7, 5))  # T4
+    assert not env.has_native_bf16((6, 0))  # P100
+    assert env.has_native_bf16((8, 0))  # A100
+    assert env.has_native_bf16((8, 9))  # L4

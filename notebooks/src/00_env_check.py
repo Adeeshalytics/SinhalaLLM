@@ -33,7 +33,9 @@ if torch.cuda.is_available():
     x = torch.randn(1024, 1024, device="cuda")
     with torch.autocast("cuda", dtype=torch.float16):
         y = x @ x
-    print("fp16 autocast matmul OK:", y.dtype, "| bf16 supported:", torch.cuda.is_bf16_supported())
+    from sfm.env import amp_dtype
+
+    print("fp16 autocast matmul OK:", y.dtype, "| training will use:", amp_dtype())
 else:
     print("No GPU: set Accelerator to GPU in the notebook settings for GPU phases.")
 

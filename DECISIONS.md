@@ -51,3 +51,14 @@ Each entry: date, decision, reason. Newest at the bottom.
     match counts are kept per rule in stats.json so the rate can be reviewed.
 20. **FineWeb-2's own train and test files both go into our pool**; our splits come only from
     `split_of(id)`.
+
+## 2026-12-20 · Kaggle environment check
+
+21. **Kaggle environment (as measured):** Python 3.13.16, torch 2.11.0+cu130, 2× Tesla T4
+    (15.6 GB each), 31 GB RAM, 20 GB `/kaggle/working`. CI now tests Python 3.11 and 3.13
+    (amends decision 9).
+22. **Mixed-precision dtype comes from compute capability, not `torch.cuda.is_bf16_supported()`.**
+    On the T4 that flag returned True (bf16 is emulated, not native). `sfm.env.amp_dtype()` returns
+    fp16 below capability 8.0, so training uses fp16 + GradScaler on T4/P100.
+23. **Two T4s are available** in the "GPU T4 x2" setting. Phases 3–4 start single-GPU; using both
+    (DDP) is a later optimisation, logged in the backlog.

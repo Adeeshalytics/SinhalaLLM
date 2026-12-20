@@ -118,6 +118,24 @@ def set_seed(seed: int) -> None:
         pass
 
 
+def has_native_bf16(capability: tuple[int, int]) -> bool:
+    """bf16 tensor cores need compute capability >= 8.0 (Ampere). T4 is 7.5, P100 is 6.0.
+
+    Do not use `torch.cuda.is_bf16_supported()` for this: recent torch returns True on a T4
+    (verified on Kaggle, torch 2.11) because bf16 can be emulated, which is much slower.
+    """
+    return tuple(capability) >= (8, 0)
+
+
+def amp_dtype():
+    """Mixed-precision dtype for this GPU: bf16 on Ampere+, else fp16 (use with GradScaler)."""
+    import torch
+
+    if not torch.cuda.is_available():
+        return torch.float32
+    return torch.bfloat16 if has_native_bf16(torch.cuda.get_device_capability(0)) else torch.float16
+
+
 def device_report() -> dict:
     """Summary of the compute available, for logs and notebook headers."""
     info: dict = {"runtime": runtime(), "python": sys.version.split()[0]}
@@ -128,7 +146,12 @@ def device_report() -> dict:
         info["cuda"] = torch.cuda.is_available()
         if torch.cuda.is_available():
             info["gpus"] = [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]
-            info["bf16"] = torch.cuda.is_bf16_supported()
+            cap = torch.cuda.get_device_capability(0)
+            info["compute_capability"] = f"{cap[0]}.{cap[1]}"
+            info["bf16_native"] = has_native_bf16(cap)
+            info["amp_dtype"] = "bfloat16" if info["bf16_native"] else "float16"
+            # torch>=2.x reports True on T4 because bf16 can be emulated; kept for reference only.
+            info["torch_says_bf16"] = torch.cuda.is_bf16_supported()
             info["vram_gb"] = round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)
     except ImportError:
         info["torch"] = None
