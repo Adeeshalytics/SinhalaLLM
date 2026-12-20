@@ -9,7 +9,7 @@
 
 # %%
 # ---- CONFIG: the only cell you may need to edit ----
-REPO_URL = "https://github.com/CHANGE_ME/sinhala-foundation-model.git"  # your GitHub repo
+REPO_URL = "https://github.com/Adeeshalytics/SinhalaLLM.git"  # your GitHub repo
 BRANCH = "main"
 MAX_MINUTES = 20  # this notebook stops itself well before this
 CREATE_SCRATCH_REPO = True  # creates a private HF dataset <HF_USER>/sfm-scratch to test write access

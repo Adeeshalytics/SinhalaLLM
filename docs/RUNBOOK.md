@@ -33,26 +33,20 @@ after that each phase only asks you to run a notebook.
    up to 12 h). Our notebooks stop themselves before `MAX_MINUTES`.
 
 ### 3. Push this repo to GitHub
-1. Create an empty **public** repo named `sinhala-foundation-model` at https://github.com/new
-   (no README, no licence, no .gitignore: the repo already has them). Public is simplest
-   because Kaggle clones it without credentials.
-2. In PowerShell, in the project folder:
-   ```powershell
-   git remote add origin https://github.com/<your-github-username>/sinhala-foundation-model.git
-   git push -u origin main
-   ```
-   Git will open a browser to sign in to GitHub the first time.
+1. Done: the repo is https://github.com/Adeeshalytics/SinhalaLLM (public, so Kaggle clones it
+   without credentials).
+2. Done: the remote `origin` is set and `main` is pushed. Commits are authored by you only
+   (no AI co-author). Later pushes: `git push` in the project folder.
 3. Check the **Actions** tab on GitHub: the `tests` workflow should go green within ~2 minutes.
-4. Tell Claude your GitHub username and HF username, so notebook defaults can be filled in
-   and you never have to edit a CONFIG cell for them.
+4. Done: GitHub `Adeeshalytics`, Hugging Face `pavithadeesha` are filled into notebook defaults.
 
 ### 4. Environment check notebook (≈3 minutes of GPU)
 1. On Kaggle: **New Notebook → File → Import Notebook**. Either give it the raw link
-   `https://raw.githubusercontent.com/<your-github-username>/sinhala-foundation-model/main/notebooks/00_env_check.ipynb`
+   `https://raw.githubusercontent.com/Adeeshalytics/SinhalaLLM/main/notebooks/00_env_check.ipynb`
    or download that file from GitHub and upload it. (Kaggle's import dialog changes from time
    to time; any option that accepts an .ipynb works.)
 2. Set Accelerator **GPU T4 x2**, Internet **On**, attach secrets `HF_TOKEN` and `HF_USER`.
-3. In the first code cell, set `REPO_URL` to your repo URL (until Claude fills it in).
+3. The CONFIG cell already points at your repo; nothing to edit.
 4. **Run All**. Success looks like: `HF login OK as <you>`, `fp16 autocast matmul OK`,
    `HF write OK`, the test summary `... passed`, and `[smoke] all stages passed`.
 5. It creates a private dataset `<HF_USER>/sfm-scratch` to prove write access; you can delete it

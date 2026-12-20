@@ -24,5 +24,6 @@ Each entry: date, decision, reason. Newest at the bottom.
    not installed on the dev laptop. Code avoids 3.12-only features.
 10. **CI installs only light dev dependencies in Phase 0.** CPU torch is added to CI when the
     first torch-dependent tests land (Phase 2/3), to keep early CI fast.
-11. **Repo root is the working folder `SinhalaLLM`; the GitHub repo is named
-    `sinhala-foundation-model`.** The folder name does not affect anything.
+11. **GitHub repo: `Adeeshalytics/SinhalaLLM` (public); Hugging Face namespace: `pavithadeesha`.**
+    The Python package is `sfm` regardless of the repo name.
+12. **Commits are authored by the owner only, with no AI co-author trailer.**
