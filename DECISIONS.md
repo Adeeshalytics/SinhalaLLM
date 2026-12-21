@@ -152,3 +152,10 @@ Each entry: date, decision, reason. Newest at the bottom.
     4-bit (0.733) on Sinhala script; Llama-3-8B is clearly better on Romanized and mixed text.
     The parameter count shown for Llama-3-8B (4,541M) counts 4-bit packed weights once; the true
     size is 8.0B (fixed for future runs).
+48. **SinLlama still ran out of memory alone on the GPU** (14.2 GB in use before its first logits).
+    Its adapter saves its own copies of `embed_tokens` and `lm_head`, and PEFT keeps the base
+    model's originals as well: four 139,336 x 4,096 matrices. After loading, each saved copy now
+    replaces its wrapper (cast to fp16 for 4-bit and fp16 models) and the original is dropped; the
+    model's outputs are unchanged (tested). Scoring also asks Hugging Face models for logits only
+    at the positions it scores (`logits_to_keep`), with identical per-text NLL (tested). GPU memory
+    after loading is now printed and stored in each result's `load` field.

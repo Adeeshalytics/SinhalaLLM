@@ -47,6 +47,35 @@ def load_sfm_gpt(spec: dict, token: str | None = None, device: str | None = None
     return model, tok, info
 
 
+def collapse_modules_to_save(model, dtype=None) -> int:
+    """Replace each PEFT modules_to_save wrapper by its active adapter copy and drop the original module.
+
+    An adapter that saves embed_tokens/lm_head (SinLlama) otherwise keeps two full copies of each,
+    which for a 139K vocabulary is several GB. Outputs are unchanged: the wrapper already forwards to
+    the active copy. Returns the number of wrappers replaced.
+    """
+    from peft.utils import ModulesToSaveWrapper
+
+    targets = [(name, m) for name, m in model.named_modules() if isinstance(m, ModulesToSaveWrapper)]
+    for name, wrapper in targets:
+        parent_name, _, child = name.rpartition(".")
+        parent = model.get_submodule(parent_name) if parent_name else model
+        new = wrapper.modules_to_save[wrapper.active_adapters[0]]
+        if dtype is not None:
+            new = new.to(dtype)
+        setattr(parent, child, new)
+        del wrapper
+    if targets:
+        import gc
+
+        import torch
+
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    return len(targets)
+
+
 def load_causal_lm(spec: dict, token: str | None = None, device: str | None = None):
     """Returns (model, tokenizer, info). The model is on GPU if one is available."""
     if spec.get("kind") == "sfm-gpt":
@@ -84,6 +113,7 @@ def load_causal_lm(spec: dict, token: str | None = None, device: str | None = No
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, spec["adapter"], token=token)
+        collapse_modules_to_save(model, torch.float16 if dtype in ("4bit", "float16") else None)
     model.eval()
     # bitsandbytes packs two 4-bit weights per byte, so numel() counts half of each quantized matrix
     n_params = sum(p.numel() * (2 if type(p).__name__ == "Params4bit" else 1) for p in model.parameters())

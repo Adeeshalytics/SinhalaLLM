@@ -47,6 +47,17 @@ def output_vocab(model) -> int | None:
     return getattr(cfg, "vocab_size", None)
 
 
+def accepts_logits_to_keep(model) -> bool:
+    """True if model(...) takes `logits_to_keep` (Hugging Face causal LMs, also under a PEFT wrapper)."""
+    import inspect
+
+    base = model.get_base_model() if hasattr(model, "get_base_model") else model
+    try:
+        return "logits_to_keep" in inspect.signature(getattr(base, "forward", base)).parameters
+    except (TypeError, ValueError):
+        return False
+
+
 def effective_budget(token_budget: int, vocab: int | None, max_len: int, max_logit_elems: int = MAX_LOGIT_ELEMS) -> int:
     """Token budget per batch, capped by logits memory; never below one full window."""
     if vocab:
@@ -95,6 +106,7 @@ def score_texts(
 
     device = device or next(model.parameters()).device
     token_budget = effective_budget(token_budget, output_vocab(model), max_len, max_logit_elems)
+    keep_ok = accepts_logits_to_keep(model)  # logits only for scored positions: up to half the memory
     jobs = []  # (text index, window ids, n_new)
     n_tokens = [0] * len(texts)
     for ti, text in enumerate(texts):
@@ -122,11 +134,14 @@ def score_texts(
                 inp[r, : len(ids)] = torch.tensor(ids)
                 att[r, : len(ids)] = 1
             inp, att = inp.to(device), att.to(device)
-            out = model(input_ids=inp, attention_mask=att)
+            # first position whose logits any row needs; logits_to_keep=k returns positions longest-k..longest-1
+            off = min(len(ids) - 1 - n_new for _, ids, n_new in batch) if keep_ok else 0
+            extra = {"logits_to_keep": longest - off} if keep_ok else {}
+            out = model(input_ids=inp, attention_mask=att, **extra)
             logits = out.logits if hasattr(out, "logits") else out
             for r, (ti, ids, n_new) in enumerate(batch):
                 n = len(ids)
-                pred = logits[r, n - 1 - n_new : n - 1].float()
+                pred = logits[r, n - 1 - n_new - off : n - 1 - off].float()
                 target = inp[r, n - n_new : n]
                 nll[ti] += F.cross_entropy(pred, target, reduction="sum").item()
             del out, logits, inp, att
@@ -165,6 +180,10 @@ def evaluate_model(
     from sfm.eval.models import load_causal_lm
 
     model, tok, info = load_causal_lm(spec, token)
+    mem = _gpu_mem_gb()
+    if mem is not None:
+        info["gpu_mem_after_load_gb"] = mem
+        print(f"[bpb] {spec['name']}: {mem:.2f} GB on the GPU after loading")
     if info.get("ctx_len") and info["ctx_len"] < max_len:  # models with a short context (SinhalaGPT: 512)
         max_len, stride = info["ctx_len"], min(stride, info["ctx_len"] // 2)
     prefix = info.get("prefix_id", prefix_token(tok))
@@ -214,6 +233,15 @@ def _free_gpu() -> None:
             torch.cuda.empty_cache()
     except ImportError:
         pass
+
+
+def _gpu_mem_gb() -> float | None:
+    try:
+        import torch
+
+        return round(torch.cuda.memory_allocated() / 2**30, 2) if torch.cuda.is_available() else None
+    except ImportError:
+        return None
 
 
 def _has_cuda() -> bool:

@@ -228,3 +228,68 @@ def test_subset_table_uses_common_texts():
     md = subset_table([big, small])
     assert "first 2 sinhala" in md and "| big | x | 1.0000 |" in md and "| small | x | 2.0000 |" in md
     assert subset_table([big]) == ""
+
+
+class _NoKeep:
+    """Hides logits_to_keep, so score_texts computes logits for every position."""
+
+    def __init__(self, model):
+        self.m = model
+
+    def __call__(self, input_ids, attention_mask):
+        return self.m(input_ids=input_ids, attention_mask=attention_mask)
+
+    def parameters(self):
+        return self.m.parameters()
+
+    def eval(self):
+        return self
+
+    def get_output_embeddings(self):
+        return self.m.get_output_embeddings()
+
+
+def test_logits_to_keep_gives_same_result(tiny_gpt2):
+    from sfm.eval.bpb import accepts_logits_to_keep, score_texts
+
+    assert accepts_logits_to_keep(tiny_gpt2) and not accepts_logits_to_keep(_NoKeep(tiny_gpt2))
+    texts = ["සිංහල භාෂාව " * 9, "short", "mixed text සිංහල " * 5, "a" * 70]
+    a = score_texts(tiny_gpt2, _encode, texts, prefix_id=2, max_len=32, stride=16, token_budget=256)
+    b = score_texts(_NoKeep(tiny_gpt2), _encode, texts, prefix_id=2, max_len=32, stride=16, token_budget=256)
+    assert a["tokens"] == b["tokens"]
+    assert a["per_text_nll"] == pytest.approx(b["per_text_nll"], rel=1e-5)
+
+
+def test_collapse_modules_to_save_keeps_outputs_and_drops_copies():
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    peft = pytest.importorskip("peft")
+    from sfm.eval.models import collapse_modules_to_save
+
+    torch.manual_seed(0)
+    cfg = transformers.LlamaConfig(
+        vocab_size=200,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        max_position_embeddings=64,
+        tie_word_embeddings=False,
+    )
+    base = transformers.LlamaForCausalLM(cfg).eval()
+    lcfg = peft.LoraConfig(r=4, target_modules=["q_proj", "v_proj"], modules_to_save=["embed_tokens", "lm_head"])
+    model = peft.get_peft_model(base, lcfg).eval()
+    with torch.no_grad():  # make the saved copies differ from the originals
+        for name, p in model.named_parameters():
+            if "modules_to_save" in name or "lora_B" in name:
+                p.add_(torch.randn_like(p) * 0.1)
+    ids = torch.randint(0, 200, (2, 12))
+    with torch.no_grad():
+        before = model(input_ids=ids).logits
+    n_before = sum(p.numel() for p in model.parameters())
+    assert collapse_modules_to_save(model) == 2
+    with torch.no_grad():
+        after = model(input_ids=ids).logits
+    assert torch.allclose(before, after, atol=1e-6)
+    assert n_before - sum(p.numel() for p in model.parameters()) == 2 * 200 * 32
