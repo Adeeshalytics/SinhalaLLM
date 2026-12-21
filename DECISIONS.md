@@ -122,3 +122,23 @@ Each entry: date, decision, reason. Newest at the bottom.
     the rule still "chose" it. A partial table now prints PROVISIONAL instead of a choice.
 41. **BPB batches are capped at 2^28 logits (~1 GiB in float32)**: 152K–262K vocabularies made
     8,192-token batches need 2.3–8 GiB of logits. Capping changes speed, not scores (tested).
+
+## 2026-12-21 · Base model chosen
+
+42. **Base model: `google/gemma-3-1b-pt`**, by the pre-registered rule (#24), from
+    `research/results/phase2/selection.md`. Best score: Qwen3-1.7B-Base 2.2872; Gemma-3-1B 2.2942
+    (0.3% worse, within 3%) with 1.0B instead of 1.7B parameters. Gemma-3-1B is by far the best on
+    Sinhala script (0.733 BPB vs 0.968 for Qwen3-1.7B) but slightly worse on Romanized text, which
+    is what CPT with synthetic Singlish is meant to improve. Its tokenizer needs 3.06 tokens per
+    Sinhala word against 9.09 for Qwen (our 16K tokenizers: about 1.5).
+43. **Licence consequence:** models derived from Gemma are governed by the Gemma Terms of Use
+    (including its prohibited-use policy), not Apache-2.0. The released SinhalaLM weights will carry
+    those terms; our code stays Apache-2.0.
+44. **Pre-registered fallback, written before any Phase 4 run:** Gemma 3 is known to be fragile in
+    float16 (it was trained in bf16; activations can overflow), and a T4 has no fast bf16. Phase 4
+    starts with a short fp16 stability check (finite loss and gradients for a few hundred QLoRA
+    steps). If Gemma-3-1B fails it after the documented mitigations, the base model becomes the
+    next one under the same rule with the Gemma family excluded: **Qwen3-1.7B-Base** (the only other
+    candidate within 3% of the best). Either outcome is reported.
+45. **Scoring precision differed:** Gemma models were scored in float32 and Qwen in float16
+    (#27). This is a small effect compared with the gaps above, and it is reported.

@@ -43,7 +43,7 @@ All listed in `configs/models.json`. Checked on 2026-12-20 with `HfApi().model_i
 | Qwen3-0.6B-Base | `Qwen/Qwen3-0.6B-Base` | verified | apache-2.0 | candidate base (newer than the brief's list) |
 | Qwen3-1.7B-Base | `Qwen/Qwen3-1.7B-Base` | verified | apache-2.0 | candidate base (newer than the brief's list) |
 | Gemma 3 270M | `google/gemma-3-270m` | gated (manual) | gemma | candidate base; licence must be accepted |
-| Gemma 3 1B | `google/gemma-3-1b-pt` | gated (manual) | gemma | candidate base; the brief's "Gemma-3-1B class" |
+| Gemma 3 1B | `google/gemma-3-1b-pt` | gated (manual), access granted 2026-12 | gemma | **chosen base model** (DECISIONS #42); derived weights fall under the Gemma Terms of Use |
 | Llama-3-8B | `unsloth/llama-3-8b` | verified | llama3 | reference only. **Byte-identical** to the gated `meta-llama/Meta-Llama-3-8B`: same LFS SHA-256 for all 4 safetensors files (16.06 GB), so no Meta approval is needed. |
 | SinLlama | adapter `polyglots/SinLlama_v01` + tokenizer `polyglots/Extended-Sinhala-LLaMA` on Llama-3-8B | verified | llama3 (per model card) | baseline, eval only. Adapter: LoRA r=64, alpha=128, all linear layers, plus full `embed_tokens` and `lm_head` (`modules_to_save`). The model card resizes the vocabulary to 139,336. Pretraining data per card: `polyglots/MADLAD_CulturaX_cleaned` (MADLAD-400 + CulturaX). `polyglots/SinLlama_v02` does not exist. |
 | English Wikipedia | `wikimedia/wikipedia` `20231101.en/train-00000-of-00041.parquet` | verified | cc-by-sa-3.0, gfdl | English eval set (first 3,000 articles of this file) |
