@@ -42,6 +42,21 @@
    "sinhala_tokens_per_word": 3.061356089892687
   },
   {
+   "model": "llama-3-8b",
+   "role": "reference",
+   "params_m": 4541,
+   "dtype": "4bit",
+   "score": 2.0522356479132635,
+   "bpb": {
+    "sinhala": 0.7324682612686467,
+    "romanized_synth": 2.76875953628944,
+    "mixed_synth": 1.9375632503099065,
+    "english": 0.7006245547123242,
+    "romanized_belebele": 2.770151543785061
+   },
+   "sinhala_tokens_per_word": 11.312202242504933
+  },
+  {
    "model": "qwen2.5-0.5b",
    "role": "candidate",
    "params_m": 494,

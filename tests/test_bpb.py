@@ -154,3 +154,77 @@ def test_score_texts_capped_budget_gives_same_result(tiny_gpt2):
     a = score_texts(tiny_gpt2, _encode, texts, prefix_id=2, max_len=64, stride=32)
     b = score_texts(tiny_gpt2, _encode, texts, prefix_id=2, max_len=64, stride=32, max_logit_elems=120 * 64)
     assert b["per_text_nll"] == pytest.approx(a["per_text_nll"], rel=1e-4)
+
+
+def test_child_args_drop_parent_only_options():
+    from sfm.eval.bpb import child_args
+
+    argv = [
+        "--evalsets",
+        "e",
+        "--only",
+        "a",
+        "b",
+        "--push-to",
+        "u/r",
+        "--out",
+        "o",
+        "--path-in-repo=x/y",
+        "--max-len",
+        "512",
+        "--isolate",
+        "yes",
+    ]
+    assert child_args(argv, "m") == [
+        "--evalsets",
+        "e",
+        "--out",
+        "o",
+        "--max-len",
+        "512",
+        "--only",
+        "m",
+        "--isolate",
+        "no",
+    ]
+
+
+def test_isolated_run_scores_in_child_process(tmp_path, monkeypatch):
+    """Two tiny Hub-free models scored through child processes; a failing one is recorded, not fatal."""
+    import json as _json
+
+    from sfm.eval import bpb
+    from sfm.eval.sets import write_sets
+
+    write_sets({"sinhala": [{"id": "1", "text": "abc"}]}, tmp_path / "sets")
+    models = {"models": [{"name": "broken", "repo_id": str(tmp_path / "nope"), "kind": "sfm-gpt"}]}
+    (tmp_path / "m.json").write_text(_json.dumps(models))
+    res = bpb.main(
+        [
+            "--models",
+            str(tmp_path / "m.json"),
+            "--evalsets",
+            str(tmp_path / "sets"),
+            "--out",
+            str(tmp_path / "out"),
+            "--isolate",
+            "yes",
+        ]
+    )
+    assert len(res) == 1 and "error" in res[0]
+    assert (tmp_path / "out" / "error_broken.json").exists()
+    assert not (tmp_path / "out" / "bpb_broken.json").exists()
+
+
+def test_subset_table_uses_common_texts():
+    from sfm.eval.select_base import subset_table
+
+    def r(name, nll, nb):
+        return {"model": name, "spec": {"role": "x"}, "sets": {"sinhala": {"per_text_nll": nll, "per_text_bytes": nb}}}
+
+    ln2 = math.log(2)
+    big = r("big", [ln2 * 10, ln2 * 10], [10, 10])  # 1 bit/byte on both texts
+    small = r("small", [ln2 * 10, ln2 * 30, ln2 * 99], [10, 10, 10])  # 1, 3 -> 2.0 on the first 2
+    md = subset_table([big, small])
+    assert "first 2 sinhala" in md and "| big | x | 1.0000 |" in md and "| small | x | 2.0000 |" in md
+    assert subset_table([big]) == ""

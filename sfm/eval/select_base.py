@@ -98,6 +98,47 @@ def to_markdown(sel: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def subset_table(results: list[dict]) -> str:
+    """BPB of every model on the first n texts of each set, n = the fewest texts any model was scored on.
+
+    The 8B reference models are scored on 500 texts per set to save GPU time; the per-text NLL and
+    byte counts stored in each result let every other model be rescored on exactly those texts.
+    """
+    import math
+
+    ok = [r for r in results if "sets" in r and all("per_text_nll" in s for s in r["sets"].values())]
+    sets = list(dict.fromkeys(s for r in ok for s in r["sets"]))
+    n = {s: min(len(r["sets"][s]["per_text_nll"]) for r in ok if s in r["sets"]) for s in sets}
+    full = {s: max(len(r["sets"][s]["per_text_nll"]) for r in ok if s in r["sets"]) for s in sets}
+    if all(n[s] == full[s] for s in sets):
+        return ""
+    lines = [
+        "",
+        "### All models on the same texts",
+        "",
+        "Some models were scored on fewer texts (8B references: 500 per set). Here every model is scored on the "
+        "first " + ", ".join(f"{n[s]} {s}" for s in sets) + " texts, recomputed from the stored per-text "
+        "values. The choice above does not use this table.",
+        "",
+        "| model | role | " + " | ".join(sets) + " |",
+        "| --- | --- | " + " | ".join("---:" for _ in sets) + " |",
+    ]
+    rows = []
+    for r in ok:
+        cells = []
+        for s in sets:
+            if s not in r["sets"]:
+                cells.append(None)
+                continue
+            st = r["sets"][s]
+            nll, nb = sum(st["per_text_nll"][: n[s]]), sum(st["per_text_bytes"][: n[s]])
+            cells.append(nll / (math.log(2) * nb))
+        rows.append((r["model"], r["spec"].get("role"), cells))
+    for model, role, cells in sorted(rows, key=lambda x: x[2][0] if x[2][0] is not None else 9):
+        lines.append(f"| {model} | {role} | " + " | ".join(f"{c:.4f}" if c is not None else "" for c in cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> dict:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--bpb-dir", required=True)
@@ -109,12 +150,14 @@ def main(argv: list[str] | None = None) -> dict:
         json.loads(Path(a.tokeval).read_text(encoding="utf-8")) if a.tokeval and Path(a.tokeval).exists() else None
     )
     expected = expected_candidates(a.models) if Path(a.models).exists() else None
-    sel = rank(load_results(a.bpb_dir), tokeval, expected)
+    results = load_results(a.bpb_dir)
+    sel = rank(results, tokeval, expected)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(to_markdown(sel), encoding="utf-8")
+    md = to_markdown(sel) + subset_table(results)
+    out.write_text(md, encoding="utf-8")
     out.with_suffix(".json").write_text(json.dumps(sel, indent=1), encoding="utf-8")
-    print(to_markdown(sel))
+    print(md)
     return sel
 
 
