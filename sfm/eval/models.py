@@ -79,12 +79,13 @@ def load_causal_lm(spec: dict, token: str | None = None, device: str | None = No
     if spec.get("resize_vocab"):
         if len(tok.tok) != spec["resize_vocab"]:
             raise ValueError(f"{spec['name']}: tokenizer has {len(tok.tok)} tokens, expected {spec['resize_vocab']}")
-        model.resize_token_embeddings(spec["resize_vocab"])
+        model.resize_token_embeddings(spec["resize_vocab"], mean_resizing=False)  # rows are replaced by the adapter
     if spec.get("adapter"):
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, spec["adapter"], token=token)
     model.eval()
-    n_params = sum(p.numel() for p in model.parameters())
+    # bitsandbytes packs two 4-bit weights per byte, so numel() counts half of each quantized matrix
+    n_params = sum(p.numel() * (2 if type(p).__name__ == "Params4bit" else 1) for p in model.parameters())
     info = {"dtype": dtype, "params": n_params, "vocab": len(tok.tok), "device": device, **device_report()}
     return model, tok, info

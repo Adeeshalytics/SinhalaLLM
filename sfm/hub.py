@@ -13,6 +13,7 @@ def push_folder(
     token: str | None = None,
     private: bool = True,
     message: str = "update",
+    allow_patterns: list[str] | None = None,
 ) -> str:
     from huggingface_hub import HfApi
 
@@ -24,6 +25,7 @@ def push_folder(
         repo_type=repo_type,
         path_in_repo=path_in_repo or None,
         commit_message=message,
+        allow_patterns=allow_patterns,
     )
     return f"https://huggingface.co/{'datasets/' if repo_type == 'dataset' else ''}{repo_id}"
 
