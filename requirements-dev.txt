@@ -8,3 +8,6 @@ matplotlib>=3.8
 # Phase 2 (torch itself is installed from the CPU wheel index, see Makefile / CI)
 sentencepiece>=0.2
 transformers>=4.56
+# Phase 4 (LoRA training through the Trainer; trainable_token_indices needs peft >= 0.15)
+peft>=0.15
+accelerate>=1.0

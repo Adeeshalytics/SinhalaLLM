@@ -210,6 +210,53 @@ def read_jsonl(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def tiny_hf_tokenizer(texts: list[str], vocab_size: int = 400):
+    """A small BPE `PreTrainedTokenizerFast` trained on `texts` (needs `tokenizers` + `transformers`).
+
+    Special tokens: <pad>=0, <eos>=1, <bos>=2, <unk>=3 (the Gemma order). Built like Gemma 3's
+    tokenizer (spaces become "\u2581", split after each space, no added prefix), so added tokens
+    behave the same way. Stands in for a Hub tokenizer in Phase 4 tests and the smoke run.
+    """
+    from tokenizers import Tokenizer, decoders, models, normalizers, pre_tokenizers, trainers
+    from transformers import PreTrainedTokenizerFast
+
+    tk = Tokenizer(models.BPE(unk_token="<unk>"))
+    tk.normalizer = normalizers.Replace(" ", "\u2581")
+    tk.pre_tokenizer = pre_tokenizers.Split("\u2581", behavior="merged_with_previous")
+    tk.decoder = decoders.Sequence([decoders.Replace("\u2581", " "), decoders.Fuse()])
+    trainer = trainers.BpeTrainer(vocab_size=vocab_size, special_tokens=["<pad>", "<eos>", "<bos>", "<unk>"])
+    tk.train_from_iterator(texts, trainer)
+    return PreTrainedTokenizerFast(
+        tokenizer_object=tk, bos_token="<bos>", eos_token="<eos>", pad_token="<pad>", unk_token="<unk>"
+    )
+
+
+def tiny_gemma3(vocab_size: int, seed: int = 0, attn_implementation: str | None = None):
+    """A randomly initialised 2-layer Gemma 3 text model (tied embeddings, like the real one)."""
+    import torch
+    from transformers import Gemma3ForCausalLM, Gemma3TextConfig
+
+    torch.manual_seed(seed)
+    cfg = Gemma3TextConfig(
+        vocab_size=vocab_size,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=32,
+        max_position_embeddings=512,
+        sliding_window=64,
+        pad_token_id=0,
+        eos_token_id=1,
+        bos_token_id=2,
+        tie_word_embeddings=True,
+    )
+    if attn_implementation:
+        cfg._attn_implementation = attn_implementation
+    return Gemma3ForCausalLM(cfg).eval()
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", default="tests/data/fixture.jsonl")

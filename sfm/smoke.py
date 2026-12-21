@@ -138,7 +138,106 @@ def stage_gpt(workdir: Path) -> dict:
     }
 
 
-STAGES = [("fixture", stage_fixture), ("corpus", stage_corpus), ("tokenizers", stage_tokenizers), ("gpt", stage_gpt)]
+def stage_cpt(workdir: Path) -> dict:
+    """Phase 4: data mix, stability check, LoRA CPT of a tiny Gemma 3 (interrupted + resumed), BPB, report."""
+    import importlib.util
+
+    if not all(importlib.util.find_spec(m) for m in ("torch", "peft", "accelerate", "tokenizers")):
+        return {"skipped": "torch, peft, accelerate or tokenizers not installed"}
+    from sfm.decontam import Decontaminator
+    from sfm.eval import bpb
+    from sfm.eval.sets import load_sets
+    from sfm.finetune import cpt_report
+    from sfm.finetune.cpt import CPTConfig, stability_check, train_cpt
+    from sfm.finetune.cpt_data import MixConfig, build_mix, validation_sets
+    from sfm.romanize import make_romanized
+    from sfm.tokenizer import iter_parquet_texts
+
+    corpus = workdir / "corpus" / "data"
+    train = list(iter_parquet_texts(str(corpus / "train" / "*.parquet")))
+    valid = list(iter_parquet_texts(str(corpus / "validation" / "*.parquet"))) or train[:5]
+    english = [
+        (f"en{i}", f"{s} Number {i} of the English sample.") for i, s in enumerate(fixtures.ENGLISH_SENTENCES * 40)
+    ]
+    tok = fixtures.tiny_hf_tokenizer([t for _, t in train] + [make_romanized(t, 0) for _, t in train[:20]])
+    evalsets = load_sets(workdir / "evalsets")
+    dc = Decontaminator([x["text"] for rows in evalsets.values() for x in rows])
+    meta = build_mix(
+        train,
+        english,
+        lambda t: tok.encode(t, add_special_tokens=False),
+        tok.bos_token_id,
+        tok.eos_token_id,
+        MixConfig(total_tokens=20_000, block_size=64),
+        workdir / "cpt_mix",
+        decontam=dc,
+        log_every=0,
+    )
+    assert meta["blocks"] > 0, meta
+    val = validation_sets(valid, english[:10], n=4)
+    cfg = CPTConfig(
+        base_model="unused",
+        lora_r=4,
+        lora_alpha=8,
+        batch_size=2,
+        grad_accum=2,
+        max_steps=10,
+        eval_every=5,
+        logging_steps=1,
+        warmup_steps=2,
+        lr=5e-3,
+        ckpt_minutes=0,
+        attn_implementation=None,
+    )
+    stab = stability_check(
+        cfg, workdir / "cpt_mix", workdir / "cpt_stab", steps=6, tokenizer=tok, model=fixtures.tiny_gemma3(len(tok))
+    )
+    assert stab["passed"], stab["failures"]
+    base = fixtures.tiny_gemma3(len(tok))
+    base.save_pretrained(workdir / "cpt_base")
+    tok.save_pretrained(workdir / "cpt_base")
+    run = workdir / "cpt_run"
+    first = train_cpt(cfg, workdir / "cpt_mix", run, tokenizer=tok, model=base, val_sets=val, stop_at_step=4)
+    assert not first["finished"] and first["step"] == 4
+    res = train_cpt(cfg, workdir / "cpt_mix", run, tokenizer=tok, model=fixtures.tiny_gemma3(len(tok)), val_sets=val)
+    assert res["finished"], res
+    specs = {
+        "models": [
+            {"name": "smoke-base", "repo_id": str(workdir / "cpt_base"), "dtype": "float32"},
+            {
+                "name": "smoke-cpt",
+                "repo_id": str(workdir / "cpt_base"),
+                "dtype": "float32",
+                "adapter": res["final_dir"],
+            },
+        ]
+    }
+    (workdir / "cpt_models.json").write_text(json.dumps(specs), encoding="utf-8")
+    bpb_dir = workdir / "cpt_results" / "bpb"
+    out = bpb.main(
+        ["--models", str(workdir / "cpt_models.json"), "--evalsets", str(workdir / "evalsets"), "--out", str(bpb_dir)]
+    )
+    assert all("error" not in r for r in out), out
+    comps = cpt_report.main(
+        ["--bpb-dir", str(bpb_dir), "--base", "smoke-base", "--runs", "smoke-cpt", "--log", str(run / "log.jsonl")]
+        + ["--out", str(workdir / "cpt_results")]
+    )
+    return {
+        "mix_tokens": meta["tokens"],
+        "removed": meta["removed"],
+        "stability": {"passed": stab["passed"], "tokens_per_second": stab["tokens_per_second"]},
+        "steps": res["step"],
+        "sinhala_delta_bpb": comps["smoke-cpt"]["sinhala"]["delta"],
+    }
+
+
+STAGES = [
+    ("fixture", stage_fixture),
+    ("corpus", stage_corpus),
+    ("tokenizers", stage_tokenizers),
+    ("gpt", stage_gpt),
+    ("cpt", stage_cpt),
+]
 
 
 def main(argv: list[str] | None = None) -> None:

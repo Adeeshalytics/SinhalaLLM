@@ -1,0 +1,19 @@
+{
+  "_comment": "Phase 4 runs, written before any Phase 4 GPU run (DECISIONS.md #51-#53). Shares are of training tokens. Ablations use a shorter budget and are compared with abl-base (same budget, default mix); main is compared with the base model.",
+  "base_model": "google/gemma-3-1b-pt",
+  "base_name": "gemma-3-1b-pt",
+  "fallback_model": "Qwen/Qwen3-1.7B-Base",
+  "fallback_name": "qwen3-1.7b-base",
+  "stability_steps": 80,
+  "extension_sp_model": "sp_bpe_16k",
+  "runs": {
+    "main": {"max_tokens": 100000000, "romanized_share": 0.15, "english_share": 0.10, "new_tokens": 0, "compare_to": "base"},
+    "abl-base": {"max_tokens": 20000000, "romanized_share": 0.15, "english_share": 0.10, "new_tokens": 0, "compare_to": "base"},
+    "abl-ro0": {"max_tokens": 20000000, "romanized_share": 0.0, "english_share": 0.10, "new_tokens": 0, "compare_to": "abl-base"},
+    "abl-ro10": {"max_tokens": 20000000, "romanized_share": 0.10, "english_share": 0.10, "new_tokens": 0, "compare_to": "abl-base"},
+    "abl-ro20": {"max_tokens": 20000000, "romanized_share": 0.20, "english_share": 0.10, "new_tokens": 0, "compare_to": "abl-base"},
+    "abl-en0": {"max_tokens": 20000000, "romanized_share": 0.15, "english_share": 0.0, "new_tokens": 0, "compare_to": "abl-base"},
+    "abl-en5": {"max_tokens": 20000000, "romanized_share": 0.15, "english_share": 0.05, "new_tokens": 0, "compare_to": "abl-base"},
+    "abl-tokext": {"max_tokens": 20000000, "romanized_share": 0.15, "english_share": 0.10, "new_tokens": 8000, "compare_to": "abl-base"}
+  }
+}

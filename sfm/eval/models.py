@@ -5,7 +5,9 @@ Spec fields:
   repo_id     Hub model repo
   dtype       "float16" | "float32" | "4bit" (NF4 via bitsandbytes, fp16 compute)
   tokenizer   optional: tokenizer repo if different from repo_id
-  adapter     optional: PEFT adapter repo applied on top (e.g. SinLlama)
+  adapter     optional: PEFT adapter repo (or local folder) applied on top (SinLlama, our CPT runs)
+  low_memory_adapter optional: read the adapter file tensor by tensor on the CPU (SinLlama: its file
+              holds 6.4 GB of embedding copies; see load_adapter_low_memory)
   resize_vocab optional: resize embeddings before loading the adapter (vocab-extended adapters)
   max_texts   optional: cap texts per eval set for slow (8B) models
   kind        optional: "sfm-gpt" for our from-scratch model. repo_id is then a local folder or a Hub
@@ -152,8 +154,13 @@ def load_causal_lm(spec: dict, token: str | None = None, device: str | None = No
         if len(tok.tok) != spec["resize_vocab"]:
             raise ValueError(f"{spec['name']}: tokenizer has {len(tok.tok)} tokens, expected {spec['resize_vocab']}")
         model.resize_token_embeddings(spec["resize_vocab"], mean_resizing=False)  # rows are replaced by the adapter
-    if spec.get("adapter"):
+    if spec.get("adapter") and spec.get("low_memory_adapter"):
         model, adapter_notes = load_adapter_low_memory(model, spec["adapter"], token)
+    elif spec.get("adapter"):
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, spec["adapter"], token=token)
+        adapter_notes = {"loader": "peft"}
     model.eval()
     # bitsandbytes packs two 4-bit weights per byte, so numel() counts half of each quantized matrix
     n_params = sum(p.numel() * (2 if type(p).__name__ == "Params4bit" else 1) for p in model.parameters())
