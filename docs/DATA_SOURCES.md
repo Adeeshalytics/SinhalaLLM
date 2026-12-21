@@ -16,7 +16,7 @@ forbids use).
 | FineWeb-2 | `HuggingFaceFW/fineweb-2`: `data/sin_Sinh/train/000_00000.parquet` (2.01 GB), `data/sin_Sinh/test/000_00000.parquet` (20.3 MB, 11,428 rows) | verified | 2026-12-20 | odc-by | Columns: text, id, dump, url, date, file_path, language, language_score, language_script, minhash_cluster_size, top_langs. Both of their splits go into our pool; we make our own splits. `sin_Sinh_removed` (their filtered-out text) is not used. |
 | Sinhala Wikipedia | `wikimedia/wikipedia`: `20231101.si/train-00000-of-00001.parquet` (54.2 MB, 23,065 rows) | verified | 2026-12-20 | cc-by-sa-3.0, gfdl | Columns: id, url, title, text. 20231101 is the only Sinhala dump in this repo. Share-alike: derived text must keep CC BY-SA. |
 | CulturaX | `uonlp/CulturaX`: `si/si_part_00000.parquet`, `si/si_part_00001.parquet` (3.03 GB total) | gated | 2026-12-20 | not stated on card metadata | Off by default. Columns and licence terms to be read after accepting the terms. |
-| English (anti-forgetting, Phase 4) | `HuggingFaceFW/fineweb-edu` | verified (exists) | 2026-12-20 | odc-by | Sample and files chosen in Phase 4. |
+| English (anti-forgetting, Phase 4) | `HuggingFaceFW/fineweb-edu`: `sample/10BT/000_00000.parquet` to `002_00000.parquet` for training, `013_00000.parquet` for validation (14 files, 726,000 rows each, ~2.15 GB each) | verified | 2026-12-21 | odc-by | Not gated. Columns: text, id, dump, url, file_path, language, language_score, token_count, score, int_score. Read in order from the start of each file; checked against the eval-set texts before use. |
 
 ## Instruction data (Phase 5)
 

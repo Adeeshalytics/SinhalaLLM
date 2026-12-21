@@ -4,6 +4,9 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 
 - Second human rater for the blind evaluation (months 2-3).
 - Tokenizer-extension vocab sizes beyond +8K/+16K.
+- Tokenizer extension by merging pieces into the BPE model (vocab + merges) instead of Hugging Face
+  "added tokens", which are matched greedily in raw text before the base tokenizer runs.
+- CPT on both T4s (DDP) and a longer main run if the 100M-token run is still improving at the end.
 - ZWJ normalisation ablation: add the missing ZWJ in common conjuncts (ක්ර → ක්‍ර) in web text and
   measure the effect on tokenizer fertility and BPB.
 - Sinhala-language blocklist terms, chosen from reviewing real removed/kept samples.

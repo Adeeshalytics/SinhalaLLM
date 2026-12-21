@@ -215,3 +215,57 @@ val loss / (ln 2 × bytes per token of the validation split).
 ### `sfm.gpt.generate`
 Temperature scales the logits; top-k keeps the k most likely tokens; top-p (nucleus) keeps the
 smallest set whose probability reaches p. Temperature 0 is greedy.
+
+## Phase 4: continued pretraining (`sfm.finetune`)
+
+Continued pretraining (CPT) keeps training an existing model on new text with the same
+next-token objective. It is cheaper than training from scratch because the model already knows
+language in general; the risk is **forgetting** what it knew (here: English), which is why the mix
+keeps some English.
+
+### `sfm.finetune.cpt_data`: the training mix
+- **Streams by token share:** 75% Sinhala script, 7.5% synthetic Singlish, 7.5% synthetic mixed
+  script, 10% English (FineWeb-Edu). Shares are counted in the *base model's* tokens.
+- **Synthetic Romanized text** is made from other Sinhala documents with the romanizer, seeded by
+  `train:<doc id>`; eval sets use `eval:<id>` and in-training validation uses `val:<id>`, so no
+  training text equals an evaluation text.
+- **Even sampling:** a document is kept if a hash of its id falls below `keep_prob`, so the subset
+  comes from the whole corpus, not just the first files; each document feeds one stream only.
+- **Decontamination:** every document is checked against the eval-set texts with 50-character
+  n-grams (`sfm.decontam`). This matters most for English: the English eval set is Wikipedia, which
+  web crawls copy.
+- **Packing:** `[BOS] doc [EOS]` sequences are concatenated and cut into 1,024-token blocks, so no
+  compute is spent on padding.
+
+### `sfm.finetune.cpt`: training
+- **LoRA:** the base weights are frozen; each linear layer gets a trainable low-rank update
+  `W + (α/r)·B·A` (r = 64). About 5% of the parameters train, and the optimizer state is small.
+- **Precision on a T4:** the frozen weights stay fp32; matrix products run in fp16 under autocast
+  with a **GradScaler**. The residual stream and norms stay fp32: Gemma 3 was trained in bf16 and
+  its activations can exceed fp16's maximum (65,504) if everything is fp16.
+- **Stability check:** before training, compare fp16 and fp32 losses on the same batches, record
+  the largest activation of every linear layer, and run 80 optimizer steps. Pass rules and the
+  fallback order (blocks in fp32, then Qwen3-1.7B) were written down before any run (DECISIONS #52).
+- **Trainer + callbacks:** the Hugging Face Trainer handles batching, accumulation, the scheduler
+  and exact resume; our callback saves every 30 minutes and before the deadline, pushes the
+  checkpoint to the Hub, and scores validation BPB per script every 200 steps.
+- **Gradient checkpointing:** keeps only some activations and recomputes the rest during the
+  backward pass: about 30% more compute for much less memory.
+
+### `sfm.finetune.tokext`: tokenizer extension (ablation)
+Adds up to 8,000 Sinhala pieces from our SentencePiece model to Gemma's tokenizer. A new token's
+embedding starts as the mean of the embeddings of the old tokens it replaces; only the new rows
+train (PEFT `trainable_token_indices`), and because Gemma ties its input and output embeddings
+the same rows serve as output weights.
+
+### `sfm.finetune.cpt_report` and `sfm.eval.stats`
+Test-set BPB of a run against the base model on the same texts, with a **paired bootstrap** 95% CI:
+texts are resampled with replacement, both models are scored on the same resample, and the
+2.5th/97.5th percentiles of the difference give the interval.
+
+### `sfm.finetune.cpt_run`
+The whole notebook step in one function, kept in the repo so fixes reach Kaggle without
+re-importing the notebook. Every step checks whether its output already exists first.
+`build_mixes` is the CPU part (notebook 04a): it builds every run's mix and caches it on the Hub,
+so GPU sessions only train.
+

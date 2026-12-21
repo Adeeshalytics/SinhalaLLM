@@ -180,3 +180,54 @@ Each entry: date, decision, reason. Newest at the bottom.
     caveat in docs/DATA_SOURCES.md). SinLlama is a baseline, not a candidate, so the base-model
     choice is unchanged. A failure record left on the Hub from an earlier run is now deleted when
     a later run of the same model succeeds.
+
+## Phase 4: continued pretraining (written before any Phase 4 GPU run)
+
+51. **LoRA on an fp32 copy of the base, not QLoRA.** Gemma-3-1B fits on a T4 in fp32 (about 4 GB),
+    so the frozen weights stay fp32 and only the matrix products run in fp16 under autocast, with
+    a GradScaler. The residual stream and norms then stay fp32, which is the main defence against
+    Gemma 3's fp16 overflow; 4-bit weights would add quantization error for no memory need. 4-bit
+    stays available (`base_dtype="4bit"`). #44's "QLoRA stability check" therefore means this
+    setup. LoRA: r=64, alpha=128, no dropout, every linear layer of the blocks (not the output
+    layer); AdamW, LR 2e-4, 50 warmup steps, cosine to 10%; 32,768 tokens per optimizer step
+    (1 x 32 x 1,024: Gemma's 262K-token output layer makes larger micro-batches expensive in
+    memory); gradient checkpointing; eager attention (Gemma 3's training setting).
+52. **Stability check: rules fixed now.** 80 optimizer steps (warmup capped at 20) on blocks from
+    the first corpus documents, after comparing fp16-autocast and fp32 forward losses on 4 blocks.
+    It **passes** only if: every forward loss is finite and within 2% of fp32; no Linear layer
+    output is non-finite; every logged training loss is finite; at most 10% of optimizer steps are
+    skipped by the GradScaler and none in the second half; the mean loss of the last quarter is
+    below that of the first quarter. **Order:** (a) Gemma-3-1B as above; (b) if it fails, again with
+    the blocks whose outputs overflowed or reached 2^14 (a quarter of the fp16 limit) run in fp32;
+    (c) if that fails, Qwen3-1.7B-Base (#44) by the same two steps; (d) if all fail, stop and report.
+    Every attempt is saved in `results/phase4/stability/`.
+53. **Training mix.** Shares of base-model tokens: 75% Sinhala script, 7.5% synthetic Singlish,
+    7.5% synthetic mixed script, 10% English. Synthetic text is generated from other corpus train
+    documents with seeds `train:<id>` (eval uses `eval:`, in-training validation `val:`); each
+    document feeds one stream. Documents are kept by a hash of their id with a probability set so
+    the targets are reached with a 1.5x margin, so the subset spans the whole corpus. English is
+    FineWeb-Edu `sample/10BT` files 000–002 in order (validation from file 013). Every document is
+    checked against all eval-set texts (50-character n-grams) and dropped on a match: the English
+    eval set is Wikipedia, which web crawls copy. Documents are packed as `[BOS] text [EOS]` into
+    1,024-token blocks, shuffled with a fixed seed; documents may share a block.
+54. **Runs and budget.** `main`: 100M tokens (roughly 7% of the train split, which at about 3 Gemma tokens per word
+    is some 1.3B tokens), compared
+    with the base model on the frozen test sets. Ablations at 20M tokens each, compared with
+    `abl-base` (same budget, default mix): Romanized share 0, 10, 20% (default 15), English share
+    0, 5% (default 10), and tokenizer extension. The ablation budget is lower to fit the free
+    quota; their results show direction and size at 20M tokens, not at 100M. Budgets may be
+    lowered once the measured speed is known, before any result, and that will be recorded here.
+55. **Tokenizer extension (ablation).** Up to 8,000 all-Sinhala pieces (>= 2 characters) from our
+    `sp_bpe_16k` model, in model order, that Gemma currently splits into >= 2 tokens, added as
+    Hugging Face added tokens. New embedding rows start at the mean of the rows they replace; only
+    those rows train (PEFT `trainable_token_indices`, which also updates Gemma's tied output rows).
+    Planning check on 300 paragraphs of the corpus *validation* split (local script, not a
+    research result): Sinhala tokens -20.5%, mixed-script -8.2%, exact round-trip on 300/300.
+56. **Evaluation of a run.** Test-set BPB with the same protocol and precision as the base model's
+    Phase 2 result (Gemma in fp32), adapter applied unmerged. Each change in BPB is reported with a
+    paired bootstrap 95% CI over texts (2,000 resamples). Validation BPB per script is logged every
+    200 steps during training but is not used to pick checkpoints: the final adapter is the result.
+57. **Adapters load with PEFT's own loader** by default; the low-memory loader (#49) is used only
+    when a model spec sets `low_memory_adapter` (SinLlama).
+58. **Mixes are built on CPU** (notebook 04a, no GPU quota) and cached on the Hub; notebook 04 only
+    builds a mix itself if it is missing (for example after a fallback to Qwen3-1.7B).
