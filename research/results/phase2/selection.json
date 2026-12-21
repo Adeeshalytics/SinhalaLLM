@@ -1,0 +1,105 @@
+{
+ "score_sets": [
+  "sinhala",
+  "romanized_synth",
+  "mixed_synth",
+  "romanized_belebele"
+ ],
+ "best_score": 2.2872207723578866,
+ "tolerance": 0.03,
+ "chosen": "gemma-3-1b-pt",
+ "complete": true,
+ "missing": [],
+ "table": [
+  {
+   "model": "gemma-3-1b-pt",
+   "role": "candidate",
+   "params_m": 1000,
+   "dtype": "float32",
+   "score": 2.294164320534869,
+   "bpb": {
+    "sinhala": 0.7330525237061413,
+    "romanized_synth": 3.092848966810139,
+    "mixed_synth": 2.3230589407336457,
+    "english": 0.869782343765899,
+    "romanized_belebele": 3.027696850889551
+   },
+   "sinhala_tokens_per_word": 3.061356089892687
+  },
+  {
+   "model": "gemma-3-270m",
+   "role": "candidate",
+   "params_m": 268,
+   "dtype": "float32",
+   "score": 2.466705523994198,
+   "bpb": {
+    "sinhala": 0.8720017835288344,
+    "romanized_synth": 3.2358556766275255,
+    "mixed_synth": 2.5898003988574216,
+    "english": 0.9935659544308788,
+    "romanized_belebele": 3.1691642369630095
+   },
+   "sinhala_tokens_per_word": 3.061356089892687
+  },
+  {
+   "model": "qwen2.5-0.5b",
+   "role": "candidate",
+   "params_m": 494,
+   "dtype": "float16",
+   "score": 2.5329121917395234,
+   "bpb": {
+    "sinhala": 1.2996827055715534,
+    "romanized_synth": 3.1550876413487248,
+    "mixed_synth": 2.5840592618795477,
+    "english": 0.927461363485173,
+    "romanized_belebele": 3.092819158158268
+   },
+   "sinhala_tokens_per_word": 9.087887586018832
+  },
+  {
+   "model": "qwen2.5-1.5b",
+   "role": "candidate",
+   "params_m": 1544,
+   "dtype": "float16",
+   "score": 2.365147365412028,
+   "bpb": {
+    "sinhala": 1.1240919940509475,
+    "romanized_synth": 3.0306223876944447,
+    "mixed_synth": 2.3390179194730023,
+    "english": 0.8216948720756924,
+    "romanized_belebele": 2.9668571604297176
+   },
+   "sinhala_tokens_per_word": 9.087887586018832
+  },
+  {
+   "model": "qwen3-0.6b-base",
+   "role": "candidate",
+   "params_m": 596,
+   "dtype": "float16",
+   "score": 2.3950271205230003,
+   "bpb": {
+    "sinhala": 1.0819731555526948,
+    "romanized_synth": 3.098380599539106,
+    "mixed_synth": 2.364714420954389,
+    "english": 0.9229767272141134,
+    "romanized_belebele": 3.0350403060458104
+   },
+   "sinhala_tokens_per_word": 9.087887586018832
+  },
+  {
+   "model": "qwen3-1.7b-base",
+   "role": "candidate",
+   "params_m": 1721,
+   "dtype": "float16",
+   "score": 2.2872207723578866,
+   "bpb": {
+    "sinhala": 0.9680913662492742,
+    "romanized_synth": 3.0072356768203035,
+    "mixed_synth": 2.2321861489705817,
+    "english": 0.8350730737615726,
+    "romanized_belebele": 2.9413698973913873
+   },
+   "sinhala_tokens_per_word": 9.087887586018832
+  }
+ ]
+}
