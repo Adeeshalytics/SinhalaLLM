@@ -114,3 +114,11 @@ Each entry: date, decision, reason. Newest at the bottom.
 39. **SinhalaGPT is compared with baselines by BPB on the Phase 2 eval sets** (context 512, stride
     256 instead of 1024/512 for the other models, because of its shorter context; this slightly
     favours the longer-context models and is reported).
+
+## 2026-12-21 · Phase 2 fixes after the first 02b run
+
+40. **The base-model choice is final only when every enabled candidate has a BPB result.** The first
+    02b run scored only Qwen2.5-0.5B (the others ran out of GPU memory or lacked bitsandbytes), and
+    the rule still "chose" it. A partial table now prints PROVISIONAL instead of a choice.
+41. **BPB batches are capped at 2^28 logits (~1 GiB in float32)**: 152K–262K vocabularies made
+    8,192-token batches need 2.3–8 GiB of logits. Capping changes speed, not scores (tested).

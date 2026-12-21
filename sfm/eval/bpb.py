@@ -12,8 +12,10 @@ Scoring details:
   * Texts longer than `max_len` tokens use sliding windows: window starts advance by `stride`,
     and each window scores only tokens not scored before, with at least max_len - stride tokens
     of left context. Every token is scored exactly once (tested).
-  * Windows are batched under a token budget (logits for a 150K-260K vocabulary are large) and
-    log-probabilities are computed in float32.
+  * Windows are batched under a token budget, further capped so batch_tokens x vocab stays under
+    `max_logit_elems` (2^28, ~1 GiB in float32): Qwen's 152K and Gemma's 262K vocabularies make
+    full logits large, and models often upcast them to float32. On a CUDA out-of-memory error the
+    budget is halved and the set is rescored. Log-probabilities are computed in float32.
 
     python -m sfm.eval.bpb --models configs/models.json --only qwen2.5-0.5b --evalsets work/evalsets \
         --out work/results/bpb
@@ -29,6 +31,26 @@ from collections.abc import Callable
 from pathlib import Path
 
 LN2 = math.log(2)
+MAX_LOGIT_ELEMS = 2**28
+
+
+def output_vocab(model) -> int | None:
+    """Size of the output layer (logits per position), or None if unknown."""
+    try:
+        emb = model.get_output_embeddings()
+        if emb is not None:
+            return int(emb.weight.shape[0])
+    except (AttributeError, NotImplementedError):
+        pass
+    cfg = getattr(model, "cfg", None) or getattr(model, "config", None)
+    return getattr(cfg, "vocab_size", None)
+
+
+def effective_budget(token_budget: int, vocab: int | None, max_len: int, max_logit_elems: int = MAX_LOGIT_ELEMS) -> int:
+    """Token budget per batch, capped by logits memory; never below one full window."""
+    if vocab:
+        token_budget = min(token_budget, max_logit_elems // vocab)
+    return max(token_budget, max_len)
 
 
 def bits_per_byte(nll_nats: float, n_bytes: int) -> float:
@@ -64,12 +86,14 @@ def score_texts(
     stride: int = 512,
     token_budget: int = 8192,
     device=None,
+    max_logit_elems: int = MAX_LOGIT_ELEMS,
 ) -> dict:
     """Sum of NLL (nats) over all tokens of all texts, plus per-text values for bootstrap CIs."""
     import torch
     import torch.nn.functional as F
 
     device = device or next(model.parameters()).device
+    token_budget = effective_budget(token_budget, output_vocab(model), max_len, max_logit_elems)
     jobs = []  # (text index, window ids, n_new)
     n_tokens = [0] * len(texts)
     for ti, text in enumerate(texts):
@@ -104,6 +128,7 @@ def score_texts(
                 pred = logits[r, n - 1 - n_new : n - 1].float()
                 target = inp[r, n - n_new : n]
                 nll[ti] += F.cross_entropy(pred, target, reduction="sum").item()
+            del out, logits, inp, att
 
     n_bytes = [len(t.encode("utf-8")) for t in texts]
     total_nll, total_bytes = sum(nll), sum(n_bytes)
@@ -146,7 +171,7 @@ def evaluate_model(
     for sname, items in sets.items():
         texts = [x["text"] for x in items][: spec.get("max_texts") or max_texts]
         t0 = time.time()
-        r = score_texts(model, tok.encode, texts, prefix, max_len, stride, token_budget)
+        r = _score_with_oom_retry(model, tok, texts, prefix, max_len, stride, token_budget)
         r["seconds"] = round(time.time() - t0, 1)
         r["texts"] = len(texts)
         result["sets"][sname] = r
@@ -156,6 +181,23 @@ def evaluate_model(
     del model
     _free_gpu()
     return result
+
+
+def _score_with_oom_retry(model, tok, texts, prefix, max_len, stride, token_budget) -> dict:
+    import torch
+
+    budget = token_budget
+    while True:
+        try:
+            r = score_texts(model, tok.encode, texts, prefix, max_len, stride, budget)
+            r["token_budget"] = budget
+            return r
+        except torch.cuda.OutOfMemoryError:
+            _free_gpu()
+            if budget <= max_len:
+                raise
+            budget = max(max_len, budget // 2)
+            print(f"[bpb] out of memory: retrying with token budget {budget}")
 
 
 def _free_gpu() -> None:
@@ -212,7 +254,7 @@ def main(argv: list[str] | None = None) -> list[dict]:
         except Exception as e:  # gated/missing model: record the error and continue with the others
             res = {"model": spec["name"], "spec": spec, "error": f"{type(e).__name__}: {str(e)[:500]}"}
             print(f"[bpb] {spec['name']}: FAILED {res['error']}")
-            _free_gpu()
+        _free_gpu()  # after the except block, so the traceback no longer holds the failed model
         if "error" not in res:
             path.write_text(json.dumps(res), encoding="utf-8")
             if a.push_to:

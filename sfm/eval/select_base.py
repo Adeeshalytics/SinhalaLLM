@@ -27,7 +27,13 @@ def load_results(bpb_dir: str | Path) -> list[dict]:
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(bpb_dir).glob("bpb_*.json"))]
 
 
-def rank(results: list[dict], tokeval: list[dict] | None = None) -> dict:
+def expected_candidates(models_json: str | Path) -> list[str]:
+    specs = json.loads(Path(models_json).read_text(encoding="utf-8"))["models"]
+    return [s["name"] for s in specs if s.get("role") == "candidate" and s.get("enabled", True)]
+
+
+def rank(results: list[dict], tokeval: list[dict] | None = None, expected: list[str] | None = None) -> dict:
+    """Apply the rule. With `expected`, the choice is final only if every expected candidate has a result."""
     ok = [r for r in results if "sets" in r and all(s["finite"] for s in r["sets"].values())]
     cands = [r for r in ok if r["spec"].get("role") == "candidate"]
     if not cands:
@@ -55,7 +61,17 @@ def rank(results: list[dict], tokeval: list[dict] | None = None) -> dict:
     best = min(t["score"] for t in table if t["role"] == "candidate")
     eligible = [t for t in table if t["role"] == "candidate" and t["score"] <= best * (1 + TOLERANCE)]
     chosen = min(eligible, key=lambda t: (t["params_m"], t["score"]))
-    return {"score_sets": common, "best_score": best, "tolerance": TOLERANCE, "chosen": chosen["model"], "table": table}
+    have = {t["model"] for t in table if t["role"] == "candidate"}
+    missing = [m for m in (expected or []) if m not in have]
+    return {
+        "score_sets": common,
+        "best_score": best,
+        "tolerance": TOLERANCE,
+        "chosen": chosen["model"],
+        "complete": not missing,
+        "missing": missing,
+        "table": table,
+    }
 
 
 def to_markdown(sel: dict) -> str:
@@ -64,7 +80,12 @@ def to_markdown(sel: dict) -> str:
         f"Score = mean BPB over {', '.join(sel['score_sets'])}. Rule: smallest candidate within "
         f"{sel['tolerance']:.0%} of the best score ({sel['best_score']:.4f}).",
         "",
-        f"**Chosen base model: {sel['chosen']}**",
+        (
+            f"**Chosen base model: {sel['chosen']}**"
+            if sel.get("complete", True)
+            else f"**PROVISIONAL, do not use: no results yet for {', '.join(sel['missing'])}.** "
+            f"Best so far: {sel['chosen']}. Rerun the notebook to score the missing models."
+        ),
         "",
         "| model | role | params (M) | weights | score | " + " | ".join(sets) + " | Sinhala tokens/word |",
         "| --- | --- | ---: | --- | ---: | " + " | ".join("---:" for _ in sets) + " | ---: |",
@@ -82,11 +103,13 @@ def main(argv: list[str] | None = None) -> dict:
     p.add_argument("--bpb-dir", required=True)
     p.add_argument("--tokeval", default=None)
     p.add_argument("--out", required=True)
+    p.add_argument("--models", default="configs/models.json", help="candidates that must all be scored")
     a = p.parse_args(argv)
     tokeval = (
         json.loads(Path(a.tokeval).read_text(encoding="utf-8")) if a.tokeval and Path(a.tokeval).exists() else None
     )
-    sel = rank(load_results(a.bpb_dir), tokeval)
+    expected = expected_candidates(a.models) if Path(a.models).exists() else None
+    sel = rank(load_results(a.bpb_dir), tokeval, expected)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(to_markdown(sel), encoding="utf-8")

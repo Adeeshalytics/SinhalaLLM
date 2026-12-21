@@ -126,3 +126,31 @@ def test_select_base_rule():
     assert "**Chosen base model: small**" in md and "4.20" in md
     results[1] = _res("small", "candidate", 500_000_000, sets(1.10))  # now > 3% worse
     assert rank(results)["chosen"] == "big"
+
+
+def test_select_base_provisional_until_all_candidates_scored():
+    from sfm.eval.select_base import rank, to_markdown
+
+    res = [_res("a", "candidate", 5e8, {"sinhala": 1.0, "romanized_synth": 2.0})]
+    sel = rank(res, expected=["a", "b"])
+    assert not sel["complete"] and sel["missing"] == ["b"]
+    assert "PROVISIONAL" in to_markdown(sel) and "Chosen base model" not in to_markdown(sel)
+    assert rank(res, expected=["a"])["complete"]
+
+
+def test_logit_budget_cap():
+    from sfm.eval.bpb import effective_budget
+
+    assert effective_budget(8192, 151936, 1024) == 2**28 // 151936  # 1766 tokens
+    assert effective_budget(8192, 262144, 1024) == 1024  # never below one window
+    assert effective_budget(8192, 16000, 1024) == 8192
+    assert effective_budget(8192, None, 1024) == 8192
+
+
+def test_score_texts_capped_budget_gives_same_result(tiny_gpt2):
+    from sfm.eval.bpb import score_texts
+
+    texts = ["abc", "hello world here", "x" * 20]
+    a = score_texts(tiny_gpt2, _encode, texts, prefix_id=2, max_len=64, stride=32)
+    b = score_texts(tiny_gpt2, _encode, texts, prefix_id=2, max_len=64, stride=32, max_logit_elems=120 * 64)
+    assert b["per_text_nll"] == pytest.approx(a["per_text_nll"], rel=1e-4)

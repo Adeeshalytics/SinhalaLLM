@@ -21,6 +21,14 @@ ONLY = None  # e.g. ["qwen2.5-0.5b"] to run a subset
 # %% [include] _bootstrap
 
 # %%
+# ---- extra packages: 4-bit loading (bitsandbytes) and the SinLlama adapter (peft) ----
+sh(f"{sys.executable} -m pip install -q 'bitsandbytes>=0.46.1' 'peft>=0.13'")
+import bitsandbytes
+import peft
+
+print("bitsandbytes", bitsandbytes.__version__, "| peft", peft.__version__)
+
+# %%
 # ---- inputs and resume ----
 import json
 
