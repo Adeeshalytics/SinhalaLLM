@@ -142,3 +142,13 @@ Each entry: date, decision, reason. Newest at the bottom.
     candidate within 3% of the best). Either outcome is reported.
 45. **Scoring precision differed:** Gemma models were scored in float32 and Qwen in float16
     (#27). This is a small effect compared with the gaps above, and it is reported.
+46. **Each model is scored in its own Python process on GPU** (`--isolate auto`). SinLlama ran out of
+    memory partly because GPU memory from the previous 8B model was not returned; a fresh process
+    always starts with an empty GPU. SinLlama also no longer mean-initialises its resized
+    embeddings (the adapter replaces those rows anyway) and uses a smaller logits cap.
+47. **8B references are scored on the first 500 texts of each set**, the candidates on all 1,000.
+    `selection.md` therefore adds a table with every model rescored on exactly those 500 texts,
+    from the stored per-text values. On that subset Gemma-3-1B (0.731 BPB) matches Llama-3-8B in
+    4-bit (0.733) on Sinhala script; Llama-3-8B is clearly better on Romanized and mixed text.
+    The parameter count shown for Llama-3-8B (4,541M) counts 4-bit packed weights once; the true
+    size is 8.0B (fixed for future runs).
