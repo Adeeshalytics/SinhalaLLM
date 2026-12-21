@@ -338,6 +338,7 @@ def main(argv: list[str] | None = None) -> list[dict]:
                     token=token,
                     message=f"BPB {spec['name']}",
                     allow_patterns=["bpb_*.json"],
+                    delete_patterns=[err_path.name],  # a stale failure record from an earlier run
                 )
             results.append(res)
             continue
@@ -367,6 +368,7 @@ def main(argv: list[str] | None = None) -> list[dict]:
                     token=token,
                     message=f"BPB {spec['name']}",
                     allow_patterns=["bpb_*.json"],
+                    delete_patterns=[err_path.name],  # a stale failure record from an earlier run
                 )
         results.append(res)
     return results

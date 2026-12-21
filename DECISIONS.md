@@ -168,3 +168,15 @@ Each entry: date, decision, reason. Newest at the bottom.
     base model's own layer, and only the LoRA tensors go into a LoRA wrapper (no
     modules_to_save). Outputs match `PeftModel.from_pretrained` for both file layouts (tested).
     Whether the plain copy equals the trained copy is stored in the result's `load.adapter`.
+50. **SinLlama result (Phase 2 complete).** With the loader of #49 it used 6.1 GB of GPU memory
+    after loading; the adapter file's plain and trained copies of both layers are identical, so
+    the choice of copy does not matter. On the same 500 texts per set, SinLlama is far ahead on
+    Sinhala script (0.459 BPB vs 0.731 for Gemma-3-1B and 0.733 for Llama-3-8B) but behind both
+    on Romanized text (synthetic 3.217 vs 3.104 and 2.769; Belebele 3.253 vs 3.028 and 2.770)
+    and well behind Llama-3-8B on English (1.253 vs 0.701). Continued pretraining on Sinhala
+    script alone improved script and cost English and Romanized ability; this is the trade-off
+    our Phase 4 data mix (with synthetic Romanized text) is meant to avoid. Its Sinhala number
+    may be helped by overlap between its pretraining web text and our eval paragraphs (see the
+    caveat in docs/DATA_SOURCES.md). SinLlama is a baseline, not a candidate, so the base-model
+    choice is unchanged. A failure record left on the Hub from an earlier run is now deleted when
+    a later run of the same model succeeds.

@@ -115,6 +115,21 @@
     "romanized_belebele": 2.9413698973913873
    },
    "sinhala_tokens_per_word": 9.087887586018832
+  },
+  {
+   "model": "sinllama",
+   "role": "baseline",
+   "params_m": 8289,
+   "dtype": "4bit",
+   "score": 2.2640616066762824,
+   "bpb": {
+    "sinhala": 0.45846421262992393,
+    "romanized_synth": 3.2170508641062954,
+    "mixed_synth": 2.127682443674524,
+    "english": 1.2530275602970495,
+    "romanized_belebele": 3.2530489062943864
+   },
+   "sinhala_tokens_per_word": 1.5562631334113985
   }
  ]
 }

@@ -14,7 +14,9 @@ def push_folder(
     private: bool = True,
     message: str = "update",
     allow_patterns: list[str] | None = None,
+    delete_patterns: list[str] | None = None,
 ) -> str:
+    """Upload a folder; delete_patterns removes matching remote files (relative to path_in_repo) in the same commit."""
     from huggingface_hub import HfApi
 
     api = HfApi(token=token)
@@ -26,6 +28,7 @@ def push_folder(
         path_in_repo=path_in_repo or None,
         commit_message=message,
         allow_patterns=allow_patterns,
+        delete_patterns=delete_patterns,
     )
     return f"https://huggingface.co/{'datasets/' if repo_type == 'dataset' else ''}{repo_id}"
 
