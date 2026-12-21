@@ -234,6 +234,10 @@ def main(argv: list[str] | None = None) -> list[dict]:
     token = get_secret("HF_TOKEN")
     specs = json.loads(Path(a.models).read_text(encoding="utf-8"))["models"]
     specs = [s for s in specs if (a.only is None and s.get("enabled", True)) or (a.only and s["name"] in a.only)]
+    if any(s.get("dtype") == "4bit" for s in specs) or any(s.get("adapter") for s in specs):
+        from sfm.env import ensure_packages
+
+        ensure_packages({"bitsandbytes": "bitsandbytes>=0.46.1", "peft": "peft>=0.13"})
     sets = load_sets(a.evalsets, a.sets)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

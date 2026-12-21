@@ -156,3 +156,26 @@ def device_report() -> dict:
     except ImportError:
         info["torch"] = None
     return info
+
+
+def ensure_packages(requirements: dict[str, str]) -> list[str]:
+    """Install missing packages on Kaggle/Colab ({import name: pip requirement}); returns what was installed.
+
+    Kaggle keeps running whichever copy of a notebook the owner imported, so packages a job needs are
+    installed by the repo code (always fresh) rather than only by a notebook cell. Must run before
+    `transformers` is imported: it checks for optional packages such as bitsandbytes once, at import.
+    Locally nothing is installed; a missing package raises later with its own message.
+    """
+    import importlib.util
+    import subprocess
+    import sys
+
+    missing = {k: v for k, v in requirements.items() if importlib.util.find_spec(k) is None}
+    if not missing or runtime() not in ("kaggle", "colab"):
+        return []
+    if "transformers" in sys.modules:
+        print("[env] warning: transformers is already imported; it may not see newly installed packages")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *missing.values()], check=True)
+    importlib.invalidate_caches()
+    print(f"[env] installed {', '.join(missing.values())}")
+    return list(missing.values())

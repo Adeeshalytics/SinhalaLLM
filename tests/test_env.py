@@ -55,3 +55,12 @@ def test_native_bf16_by_capability():
     assert not env.has_native_bf16((6, 0))  # P100
     assert env.has_native_bf16((8, 0))  # A100
     assert env.has_native_bf16((8, 9))  # L4
+
+
+def test_ensure_packages_installs_nothing_locally(monkeypatch):
+    from sfm import env
+
+    monkeypatch.setattr(env, "runtime", lambda: "local")
+    assert env.ensure_packages({"surely_not_a_real_module_xyz": "nope"}) == []
+    monkeypatch.setattr(env, "runtime", lambda: "kaggle")
+    assert env.ensure_packages({"json": "json"}) == []  # present: nothing to install
