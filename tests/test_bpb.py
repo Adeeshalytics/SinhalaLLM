@@ -260,13 +260,12 @@ def test_logits_to_keep_gives_same_result(tiny_gpt2):
     assert a["per_text_nll"] == pytest.approx(b["per_text_nll"], rel=1e-5)
 
 
-def test_collapse_modules_to_save_keeps_outputs_and_drops_copies():
+def test_low_memory_adapter_loader_matches_peft(tmp_path):
     torch = pytest.importorskip("torch")
     transformers = pytest.importorskip("transformers")
     peft = pytest.importorskip("peft")
-    from sfm.eval.models import collapse_modules_to_save
+    from sfm.eval.models import load_adapter_low_memory
 
-    torch.manual_seed(0)
     cfg = transformers.LlamaConfig(
         vocab_size=200,
         hidden_size=32,
@@ -277,19 +276,46 @@ def test_collapse_modules_to_save_keeps_outputs_and_drops_copies():
         max_position_embeddings=64,
         tie_word_embeddings=False,
     )
-    base = transformers.LlamaForCausalLM(cfg).eval()
+
+    def base():
+        torch.manual_seed(0)
+        return transformers.LlamaForCausalLM(cfg).eval()
+
     lcfg = peft.LoraConfig(r=4, target_modules=["q_proj", "v_proj"], modules_to_save=["embed_tokens", "lm_head"])
-    model = peft.get_peft_model(base, lcfg).eval()
-    with torch.no_grad():  # make the saved copies differ from the originals
-        for name, p in model.named_parameters():
-            if "modules_to_save" in name or "lora_B" in name:
+    trained = peft.get_peft_model(base(), lcfg)
+    with torch.no_grad():  # make the saved copies and LoRA weights differ from the base
+        for name, p in trained.named_parameters():
+            if "modules_to_save" in name or "lora_" in name:
                 p.add_(torch.randn_like(p) * 0.1)
+    trained.save_pretrained(tmp_path)
     ids = torch.randint(0, 200, (2, 12))
     with torch.no_grad():
-        before = model(input_ids=ids).logits
-    n_before = sum(p.numel() for p in model.parameters())
-    assert collapse_modules_to_save(model) == 2
+        ref = peft.PeftModel.from_pretrained(base(), str(tmp_path)).eval()(input_ids=ids).logits
+        model, notes = load_adapter_low_memory(base(), str(tmp_path))
+        out = model.eval()(input_ids=ids).logits
+    assert torch.allclose(ref, out, atol=1e-5)
+    assert set(notes["copied"]) == {"model.embed_tokens", "lm_head"}
+    names = [n for n, _ in model.named_modules()]
+    assert not any("modules_to_save" in n or "original_module" in n for n in names)
+
+    # SinLlama's file layout (older PEFT): trained, original and plain copies of each saved layer
+    import shutil
+
+    from safetensors.torch import load_file, save_file
+
+    old = tmp_path / "old_layout"
+    old.mkdir()
+    shutil.copy(tmp_path / "adapter_config.json", old / "adapter_config.json")
+    sd = load_file(tmp_path / "adapter_model.safetensors")
+    originals = dict(base().named_parameters())
+    for path in ("model.embed_tokens", "lm_head"):
+        trained_w = sd[f"base_model.model.{path}.weight"]
+        sd[f"base_model.model.{path}.modules_to_save.weight"] = trained_w.clone()
+        sd[f"base_model.model.{path}.original_module.weight"] = originals[f"{path}.weight"].detach().clone()
+    save_file(sd, old / "adapter_model.safetensors")
     with torch.no_grad():
-        after = model(input_ids=ids).logits
-    assert torch.allclose(before, after, atol=1e-6)
-    assert n_before - sum(p.numel() for p in model.parameters()) == 2 * 200 * 32
+        model2, notes2 = load_adapter_low_memory(base(), str(old))
+        out2 = model2.eval()(input_ids=ids).logits
+    assert torch.allclose(ref, out2, atol=1e-5)
+    assert all(v["key"].endswith(".modules_to_save.weight") for v in notes2["copied"].values())
+    assert all(v["plain_copy_identical"] for v in notes2["copied"].values())

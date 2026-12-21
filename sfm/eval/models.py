@@ -47,33 +47,76 @@ def load_sfm_gpt(spec: dict, token: str | None = None, device: str | None = None
     return model, tok, info
 
 
-def collapse_modules_to_save(model, dtype=None) -> int:
-    """Replace each PEFT modules_to_save wrapper by its active adapter copy and drop the original module.
+def load_adapter_low_memory(model, adapter: str, token: str | None = None) -> tuple:
+    """Apply a PEFT LoRA adapter, reading its file one tensor at a time on the CPU.
 
-    An adapter that saves embed_tokens/lm_head (SinLlama) otherwise keeps two full copies of each,
-    which for a 139K vocabulary is several GB. Outputs are unchanged: the wrapper already forwards to
-    the active copy. Returns the number of wrappers replaced.
+    PeftModel.from_pretrained loads the whole adapter file onto the GPU. SinLlama's file holds six
+    139,336 x 4,096 matrices (the trained, original and plain copies of embed_tokens and lm_head,
+    6.4 GB), which with the 4-bit 8B base does not fit on a T4. Here the trained copy of each
+    modules_to_save layer is copied into the base model's own layer (no second copy is kept), and
+    only the LoRA tensors are loaded into a LoRA wrapper without modules_to_save. Returns
+    (model, notes); outputs match PeftModel.from_pretrained (tested).
     """
-    from peft.utils import ModulesToSaveWrapper
+    import os
 
-    targets = [(name, m) for name, m in model.named_modules() if isinstance(m, ModulesToSaveWrapper)]
-    for name, wrapper in targets:
-        parent_name, _, child = name.rpartition(".")
-        parent = model.get_submodule(parent_name) if parent_name else model
-        new = wrapper.modules_to_save[wrapper.active_adapters[0]]
-        if dtype is not None:
-            new = new.to(dtype)
-        setattr(parent, child, new)
-        del wrapper
-    if targets:
-        import gc
+    import torch
+    from peft import LoraConfig, get_peft_model, set_peft_model_state_dict
+    from safetensors import safe_open
 
-        import torch
+    if os.path.isdir(adapter):
+        cfg_path, weights = (
+            os.path.join(adapter, "adapter_config.json"),
+            os.path.join(adapter, "adapter_model.safetensors"),
+        )
+    else:
+        from huggingface_hub import hf_hub_download
 
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-    return len(targets)
+        cfg_path = hf_hub_download(adapter, "adapter_config.json", token=token)
+        weights = hf_hub_download(adapter, "adapter_model.safetensors", token=token)
+    cfg = LoraConfig.from_pretrained(os.path.dirname(cfg_path))
+    saved = list(cfg.modules_to_save or [])
+    notes: dict = {"modules_to_save": saved, "copied": {}}
+    prefix = "base_model.model."
+    with safe_open(weights, framework="pt", device="cpu") as f:
+        keys = list(f.keys())
+        for name in saved:
+            # module paths in the base model whose saved weights are in the file
+            paths = sorted(
+                {k[len(prefix) :].split(".modules_to_save.")[0] for k in keys if f".{name}.modules_to_save." in "." + k}
+            )
+            if not paths:  # newer PEFT saves the trained copy under the plain name
+                paths = sorted({k[len(prefix) : -len(".weight")] for k in keys if k.endswith(f"{name}.weight")})
+            for path in paths:
+                key = next(k for k in (f"{prefix}{path}.modules_to_save.weight", f"{prefix}{path}.weight") if k in keys)
+                target = model.get_submodule(path).weight
+                trained = f.get_tensor(key)
+                if trained.shape != target.shape:
+                    raise ValueError(
+                        f"{adapter}: {key} has shape {tuple(trained.shape)}, model has {tuple(target.shape)}"
+                    )
+                with torch.no_grad():
+                    target.copy_(trained.to(target.dtype))
+                plain = f"{prefix}{path}.weight"
+                same = bool(torch.equal(trained, f.get_tensor(plain))) if plain != key and plain in keys else None
+                notes["copied"][path] = {"key": key, "plain_copy_identical": same}
+                del trained
+        lora = {k: f.get_tensor(k) for k in keys if "lora_" in k}
+    cfg.modules_to_save = None
+    cfg.inference_mode = True
+    model = get_peft_model(model, cfg)
+    result = set_peft_model_state_dict(model, lora)
+    missing = [k for k in result.missing_keys if "lora_" in k]
+    unexpected = [k for k in result.unexpected_keys if "lora_" in k]
+    if missing or unexpected:
+        raise ValueError(f"{adapter}: LoRA keys missing {missing[:3]} / unexpected {unexpected[:3]}")
+    notes["lora_tensors"] = len(lora)
+    del lora
+    import gc
+
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return model, notes
 
 
 def load_causal_lm(spec: dict, token: str | None = None, device: str | None = None):
@@ -110,12 +153,11 @@ def load_causal_lm(spec: dict, token: str | None = None, device: str | None = No
             raise ValueError(f"{spec['name']}: tokenizer has {len(tok.tok)} tokens, expected {spec['resize_vocab']}")
         model.resize_token_embeddings(spec["resize_vocab"], mean_resizing=False)  # rows are replaced by the adapter
     if spec.get("adapter"):
-        from peft import PeftModel
-
-        model = PeftModel.from_pretrained(model, spec["adapter"], token=token)
-        collapse_modules_to_save(model, torch.float16 if dtype in ("4bit", "float16") else None)
+        model, adapter_notes = load_adapter_low_memory(model, spec["adapter"], token)
     model.eval()
     # bitsandbytes packs two 4-bit weights per byte, so numel() counts half of each quantized matrix
     n_params = sum(p.numel() * (2 if type(p).__name__ == "Params4bit" else 1) for p in model.parameters())
     info = {"dtype": dtype, "params": n_params, "vocab": len(tok.tok), "device": device, **device_report()}
+    if spec.get("adapter"):
+        info["adapter"] = adapter_notes
     return model, tok, info
