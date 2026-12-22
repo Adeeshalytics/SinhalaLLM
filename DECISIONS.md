@@ -231,3 +231,20 @@ Each entry: date, decision, reason. Newest at the bottom.
     when a model spec sets `low_memory_adapter` (SinLlama).
 58. **Mixes are built on CPU** (notebook 04a, no GPU quota) and cached on the Hub; notebook 04 only
     builds a mix itself if it is missing (for example after a fallback to Qwen3-1.7B).
+
+## Phase 3 result
+
+59. **SinhalaGPT-small result (Phase 3 complete).** The tokenizer rule (#37) chose `sp_unigram_16k`
+    (1.813 vs 1.853 mean tokens per word on validation text). Training: 600M tokens (0.88 epoch of
+    the train split's 684M tokens), 9,155 steps in one session (162 minutes at about 62,000
+    tokens/s on one T4), no fp16 overflow skips; validation BPB fell steadily to 0.525 and was
+    still falling slowly at the end. On the frozen test sets (paired bootstrap 95% CIs in
+    `research/results/phase3/vs_*`): Sinhala script 0.523 BPB, 29% lower than Gemma-3-1B and
+    Llama-3-8B but 13% higher than SinLlama; synthetic Singlish about equal to Gemma (+1.5%);
+    English much worse (2.06 vs 0.87 for Gemma), as expected from a Sinhala-only corpus.
+    **Caveats:** (a) the test paragraphs come from held-out documents of the same web/Wikipedia
+    pool it was trained on, while Gemma and Llama were trained on general data, so part of the
+    Sinhala gap is in-distribution advantage; (b) it was scored with 512-token windows (its
+    context) against 1,024 for the others, which can only hurt it; (c) its samples are fluent
+    locally but repeat phrases in loops and invent facts, as expected at 17M parameters.
+    It answers the "how far does a tiny dedicated model get" question; it is not a chat model.
