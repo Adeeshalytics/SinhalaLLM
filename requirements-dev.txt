@@ -8,6 +8,7 @@ matplotlib>=3.8
 # Phase 2 (torch itself is installed from the CPU wheel index, see Makefile / CI)
 sentencepiece>=0.2
 transformers>=4.56
-# Phase 4 (LoRA training through the Trainer; trainable_token_indices needs peft >= 0.15)
-peft>=0.15
+# Phase 4 (LoRA training through the Trainer; trainable_token_indices needs peft >= 0.15;
+# >= 0.22 because older peft raises on the old torchao preinstalled on Kaggle, 0.22 only warns)
+peft>=0.22
 accelerate>=1.0
