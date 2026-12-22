@@ -263,3 +263,25 @@ Each entry: date, decision, reason. Newest at the bottom.
     version, so the old mixes on the Hub (9 folders, about 1 GB) are never reused; notebook 04a is
     run again. No training used the old mixes. The stability-check mix (keep 1.0) still takes the
     first documents in file order, as #52 says.
+
+## Phase 4 correction (after the first notebook 04 session)
+
+61. **Training uses one GPU; the first `main` session is discarded.** Kaggle's "GPU T4 x2" shows
+    two GPUs, and the Hugging Face Trainer then wraps the model in `nn.DataParallel` by default.
+    #51 assumed one GPU. Under DataParallel each optimizer step took 64 blocks (65,536 tokens),
+    not 32: the Trainer's own counters show it (0.576 samples/s at 0.009 steps/s; 0.1619 epoch of
+    97,658 blocks after 247 steps). Every micro-batch also copied the whole fp32 model (about 4 GB)
+    to the second GPU. The session (commit 850292d) trained 247 steps, about 16.2M tokens, at about
+    590 tokens/s, and its logs counted tokens at half the true number. Resuming it at 32 blocks
+    per step would mix two batch sizes in one run, so `main` starts again from step 0. Code:
+    `sfm.env.use_one_gpu()` hides all GPUs but the first before CUDA starts (called when
+    `sfm.finetune.cpt_run` is imported), the trainer refuses to start with more than one GPU
+    visible, and a checkpoint whose batch size differs from the config is not resumed (tests:
+    `test_trainer_refuses_data_parallel`, `test_resume_ignores_checkpoint_with_another_batch_size`).
+    **The stability verdict stands.** The fp16/fp32 forward comparison and the activation monitor
+    ran outside the Trainer, and during the 80 training steps each replica ran the same one-block
+    micro-batches as one GPU would, so overflow behaviour is unchanged. Only its speed figure
+    (reported 298 tokens/s, really about 600) is wrong, and it is no longer printed. Training now
+    prints its own speed after 10 steps and every 100 steps after that. Budgets (#54) will be
+    set once that one-GPU speed is known, before any test-set result. Using both GPUs properly
+    (DistributedDataParallel, one process per GPU) is in docs/BACKLOG.md.

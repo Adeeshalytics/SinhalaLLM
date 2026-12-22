@@ -105,16 +105,20 @@ Needs Phase 1 and notebook 02a finished (02b is not needed).
 
 ## Phase 4: continued pretraining (CPT)
 Needs Phase 1 and notebook 02a finished, and the Gemma licence accepted (done for Phase 2).
-GPU use is roughly 30 hours over several sessions (about one Kaggle week); the first GPU session
-prints a measured estimate.
+GPU use is spread over several sessions; training prints its measured speed and the hours left
+after 10 steps and every 100 steps.
 1. **Mixes first (CPU, no GPU quota):** import `notebooks/04a_cpt_data.ipynb`, Accelerator
    **None**, Internet **On**, secrets attached, **Save & Run All**. About 45 minutes. If it stops early,
    run it again: finished mixes are skipped. Done when it prints `done in ... min`.
 2. Import `notebooks/04_cpt.ipynb`, Accelerator **GPU T4 x2**, Internet **On**, secrets attached.
    Leave `RUN = "main"`. **Save & Run All.** The first session starts with the fp16 stability
    check (about 20–60 minutes) and prints its result before training.
+   The device line shows one GPU (`"gpus": ["Tesla T4"]`): the second is hidden on purpose
+   (DECISIONS #61). The stability check runs only once; later sessions reuse its result.
+   After the first session (it ran on two GPUs by mistake) the next one prints
+   `not resuming from checkpoint-247 ... starting again from step 0`. That is expected.
 3. While the notebook prints `NOT FINISHED`, run it again (Save & Run All, no changes): it continues
-   from the checkpoint in `pavithadeesha/sfm-cpt-main`. Expect 2 sessions for `main`.
+   from the checkpoint in `pavithadeesha/sfm-cpt-main`.
 4. Done when the last cell shows the comparison table. Paste the output to Claude.
 5. Then the ablations, one session each, in this order: set `RUN = "abl-base"`, Save & Run All;
    then `abl-ro0`, `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`, `abl-tokext`. Changing `RUN` is the

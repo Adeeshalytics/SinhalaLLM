@@ -64,3 +64,12 @@ def test_ensure_packages_installs_nothing_locally(monkeypatch):
     assert env.ensure_packages({"surely_not_a_real_module_xyz": "nope"}) == []
     monkeypatch.setattr(env, "runtime", lambda: "kaggle")
     assert env.ensure_packages({"json": "json"}) == []  # present: nothing to install
+
+
+def test_use_one_gpu_hides_the_others_unless_already_chosen(monkeypatch):
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    assert env.use_one_gpu() is True
+    assert env.os.environ["CUDA_VISIBLE_DEVICES"] == "0"
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "1")
+    assert env.use_one_gpu() is False  # an explicit choice is kept
+    assert env.os.environ["CUDA_VISIBLE_DEVICES"] == "1"

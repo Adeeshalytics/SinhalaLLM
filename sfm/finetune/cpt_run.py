@@ -28,8 +28,13 @@ import shutil
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from sfm.env import use_one_gpu
 from sfm.finetune.cpt import CPTConfig
 from sfm.finetune.cpt_data import MixConfig
+
+# Before the notebook first touches CUDA (its device_report() comes after this import): one GPU,
+# because the Trainer would otherwise run both T4s under nn.DataParallel (DECISIONS.md #61).
+use_one_gpu()
 
 RUNS_FILE = "configs/cpt_runs.json"
 FINEWEB_EDU = "hf://datasets/HuggingFaceFW/fineweb-edu/sample/10BT/"
@@ -320,9 +325,6 @@ def run(name: str, hf_user: str, token: str | None, work: str | Path, deadline, 
             raise RuntimeError("no base model passed the stability check; see results/phase4/stability/")
     base = decision["base_model"]
     base_name = runs["base_name"] if base == runs["base_model"] else runs["fallback_name"]
-    tps = next((a["tokens_per_second"] for a in reversed(decision["attempts"]) if a["passed"]), None)
-    if tps:
-        print(f"[cpt-run] measured {tps:,.0f} tokens/s: {spec_run['max_tokens'] / tps / 3600:.1f} GPU hours for {name}")
 
     # ---- 2. data
     tokenizer = load_tokenizer(base, token)

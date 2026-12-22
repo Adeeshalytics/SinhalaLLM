@@ -251,6 +251,11 @@ keeps some English.
   checkpoint to the Hub, and scores validation BPB per script every 200 steps.
 - **Gradient checkpointing:** keeps only some activations and recomputes the rest during the
   backward pass: about 30% more compute for much less memory.
+- **One GPU:** with two GPUs visible the Trainer silently switches to `nn.DataParallel`, which
+  copies the model to the second GPU every micro-batch and doubles the blocks per step. So
+  `sfm.env.use_one_gpu()` hides the second T4 before CUDA starts, the trainer refuses to run if
+  more than one GPU is visible, and a checkpoint made with another batch size is not resumed
+  (DECISIONS #61).
 
 ### `sfm.finetune.tokext`: tokenizer extension (ablation)
 Adds up to 8,000 Sinhala pieces from our SentencePiece model to Gemma's tokenizer. A new token's
