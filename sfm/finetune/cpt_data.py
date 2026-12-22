@@ -8,10 +8,13 @@ Streams (shares are of TOKENS, counted with the base model's tokenizer):
 The Romanized share is split equally between `romanized` and `mixed`; `sinhala` gets what the
 Romanized and English shares leave. Synthetic text is made on the fly from Sinhala documents with
 seeds from "train:<doc id>", never the "eval:" namespace of sfm.eval.sets. Each corpus document
-feeds at most one stream, chosen as the stream furthest behind its target. Documents are kept
-with probability `keep_prob` (by a hash of their id), so the subset is spread over the whole
-corpus rather than its first files. Every document is checked against the eval-set texts
-(50-character n-grams, sfm.decontam) and dropped on a match.
+feeds at most one stream, chosen as the stream furthest behind its target. With `keep_prob` < 1
+the whole corpus is read, documents whose id hash is below `keep_prob` are kept, and the kept
+documents are used in order of that hash until the targets are met. The documents used are then
+those with the lowest hashes: a uniform sample of the corpus, whatever order its files are in
+(the corpus files are grouped by source). With `keep_prob` = 1 documents are used in file order
+(the stability-check mix uses the first documents). Every document is checked against the
+eval-set texts (50-character n-grams, sfm.decontam) and dropped on a match.
 
 Packing: each document becomes [bos] + tokens + [eos]; each stream is concatenated and cut into
 blocks of `block_size` tokens (the last partial block is dropped); the blocks of all streams are
@@ -36,6 +39,7 @@ import numpy as np
 from sfm.romanize import make_mixed, make_romanized
 
 STREAMS = ("sinhala", "romanized", "mixed", "english")
+SAMPLING = "hash-order-v2"  # part of the cache id: v1 used kept documents in file order
 
 
 @dataclass
@@ -62,7 +66,7 @@ class MixConfig:
 
     def mix_id(self, tokenizer_name: str) -> str:
         """Short id of this mix + tokenizer, used as the cache folder name on the Hub."""
-        key = json.dumps({**asdict(self), "tokenizer": tokenizer_name}, sort_keys=True)
+        key = json.dumps({**asdict(self), "tokenizer": tokenizer_name, "sampling": SAMPLING}, sort_keys=True)
         return hashlib.sha1(key.encode()).hexdigest()[:10]
 
 
@@ -129,15 +133,31 @@ def build_mix(
         docs[stream] += 1
         nbytes[stream] += len(text.encode("utf-8"))
 
-    for doc_id, text in sinhala_docs:
-        seen += 1
-        if log_every and seen % log_every == 0:
-            print(f"[cpt-data] {seen:,} corpus docs read; tokens {json.dumps(got)}")
+    kept = None
+    if keep_prob < 1.0:
+        kept = []
+        for doc_id, text in sinhala_docs:
+            seen += 1
+            if log_every and seen % log_every == 0:
+                print(f"[cpt-data] {seen:,} corpus docs read, {len(kept):,} kept")
+            u = _unit(f"keep:{doc_id}")
+            if u < keep_prob:
+                kept.append((u, doc_id, text))
+        kept.sort(key=lambda r: r[0])
+        candidates: Iterable[tuple[str, str]] = ((d, t) for _, d, t in kept)
+        print(f"[cpt-data] {seen:,} corpus docs read, {len(kept):,} kept; filling streams in hash order")
+    else:
+        candidates = sinhala_docs
+    used = 0
+    for doc_id, text in candidates:
+        if kept is None:
+            seen += 1
         stream = _pick_stream(got, targets)
         if stream is None:
             break
-        if _unit(f"keep:{doc_id}") >= keep_prob:
-            continue
+        used += 1
+        if log_every and used % log_every == 0:
+            print(f"[cpt-data] {used:,} docs used; tokens {json.dumps(got)}")
         if stream == "romanized":
             text = make_romanized(text, train_seed(doc_id))
         elif stream == "mixed":
@@ -174,6 +194,9 @@ def build_mix(
         "bytes": nbytes,
         "corpus_docs_read": seen,
         "keep_prob": keep_prob,
+        "docs_kept": None if kept is None else len(kept),
+        "docs_used": used,
+        "sampling": SAMPLING,
         "removed": removed,
         "blocks": int(len(blocks)),
         "blocks_by_stream": {s: int((source == k).sum()) for k, s in enumerate(STREAMS)},

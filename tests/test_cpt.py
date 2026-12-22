@@ -589,3 +589,25 @@ def test_run_end_to_end_offline(docs, tiny_tok, tmp_path, monkeypatch):
     md = (res_root / "phase4" / "main" / "comparison.md").read_text(encoding="utf-8")
     assert "### cpt-main" in md and "| sinhala |" in md
     assert "u/sfm-cpt-main" in pushed and "u/sfm-results" in pushed
+
+
+def test_mix_samples_whole_corpus_not_its_first_files(tmp_path):
+    """Kept documents are used in hash order, so a corpus grouped by source is sampled evenly."""
+    from sfm.finetune.cpt_data import MixConfig, _unit, build_mix
+
+    docs = [(f"d{i}", f"w{i} " * 50) for i in range(2000)]  # 51 tokens each with EOS
+    used = []
+
+    def encode(text):
+        used.append(text)
+        return list(range(len(text.split())))
+
+    cfg = MixConfig(total_tokens=51 * 400, romanized_share=0.0, english_share=0.0, block_size=64)
+    meta = build_mix(docs, [], encode, None, 1, cfg, tmp_path / "m", keep_prob=0.3, log_every=0)
+    assert meta["short"] == {} and meta["corpus_docs_read"] == 2000 and meta["docs_used"] == len(used)
+    ids = {t: d for d, t in docs}
+    late = sum(int(ids[t][1:]) >= 1000 for t in used) / len(used)
+    assert 0.4 < late < 0.6, late  # file order would give about 0.25
+    ranks_used = {_unit(f"keep:{ids[t]}") for t in used}
+    unused_kept = [u for d, _ in docs if (u := _unit(f"keep:{d}")) < 0.3 and u not in ranks_used]
+    assert max(ranks_used) < min(unused_kept)  # the lowest hashes are the ones used

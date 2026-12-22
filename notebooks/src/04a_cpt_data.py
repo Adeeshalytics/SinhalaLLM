@@ -7,7 +7,7 @@
 # Builds the packed training mix of every Phase 4 run (configs/cpt_runs.json) with the Gemma
 # tokenizer and caches it in the private dataset `<HF_USER>/sfm-cpt-data`, so notebook 04 spends
 # its GPU time training instead of tokenizing. Mixes already in the cache are skipped, so a rerun
-# continues. Expected time: 1–3 hours of CPU.
+# continues. Expected time: about 45 minutes of CPU (the first run took 28.5).
 
 # %%
 # ---- CONFIG ----
