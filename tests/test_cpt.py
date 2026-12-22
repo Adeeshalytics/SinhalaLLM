@@ -611,3 +611,50 @@ def test_mix_samples_whole_corpus_not_its_first_files(tmp_path):
     ranks_used = {_unit(f"keep:{ids[t]}") for t in used}
     unused_kept = [u for d, _ in docs if (u := _unit(f"keep:{d}")) < 0.3 and u not in ranks_used]
     assert max(ranks_used) < min(unused_kept)  # the lowest hashes are the ones used
+
+
+@pytest.mark.torch
+def test_trainer_refuses_data_parallel(mix_dir, tiny_tok, tmp_path, monkeypatch):
+    # With two visible GPUs the Trainer wraps the model in nn.DataParallel: every micro-batch
+    # copies the model to each GPU and an optimizer step takes twice the blocks (DECISIONS.md #61).
+    pytest.importorskip("accelerate")
+    from transformers import TrainingArguments
+
+    from sfm.finetune.cpt import BlockDataset, _callback_class, make_trainer
+
+    monkeypatch.setattr(TrainingArguments, "n_gpu", property(lambda self: 2))
+    cfg = _cfg()
+    cb = _callback_class()(cfg, tmp_path, 1)
+    with pytest.raises(RuntimeError, match="CUDA_VISIBLE_DEVICES"):
+        make_trainer(cfg, fixtures.tiny_gemma3(len(tiny_tok())), BlockDataset(mix_dir), tmp_path, cb, 2)
+
+
+@pytest.mark.torch
+def test_resume_ignores_checkpoint_with_another_batch_size(mix_dir, tiny_tok, tmp_path):
+    pytest.importorskip("peft")
+    pytest.importorskip("accelerate")
+    from safetensors.torch import load_file
+
+    from sfm.finetune.cpt import train_cpt
+
+    tok = tiny_tok()
+    cfg = _cfg()
+    fresh = train_cpt(cfg, mix_dir, tmp_path / "a", tokenizer=tok, model=fixtures.tiny_gemma3(len(tok)))
+    train_cpt(cfg, mix_dir, tmp_path / "b", tokenizer=tok, model=fixtures.tiny_gemma3(len(tok)), stop_at_step=5)
+    state = tmp_path / "b" / "checkpoint-5" / "trainer_state.json"
+    st = json.loads(state.read_text())
+    assert st["train_batch_size"] == cfg.batch_size
+    st["train_batch_size"] = 2 * cfg.batch_size  # as if trained on two GPUs under DataParallel
+    state.write_text(json.dumps(st))
+    b = train_cpt(cfg, mix_dir, tmp_path / "b", tokenizer=tok, model=fixtures.tiny_gemma3(len(tok)))
+    assert b["finished"] and b["start_step"] == 0 and fresh["start_step"] == 0
+    assert b["tokens_per_second"] > 0
+    assert not (tmp_path / "b" / "checkpoint-5").exists()
+    wa = load_file(tmp_path / "a" / "final" / "adapter_model.safetensors")
+    wb = load_file(tmp_path / "b" / "final" / "adapter_model.safetensors")
+    assert all(np.array_equal(wa[k].numpy(), wb[k].numpy()) for k in wa)
+
+    def losses(p):
+        return [r["loss"] for r in map(json.loads, (p / "log.jsonl").read_text().splitlines()) if "loss" in r]
+
+    assert losses(tmp_path / "a") == losses(tmp_path / "b")

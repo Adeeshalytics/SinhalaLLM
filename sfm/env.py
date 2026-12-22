@@ -118,6 +118,23 @@ def set_seed(seed: int) -> None:
         pass
 
 
+def use_one_gpu() -> bool:
+    """Show this process only the first GPU, unless CUDA_VISIBLE_DEVICES is already set.
+
+    Kaggle's "GPU T4 x2" shows two GPUs, and the Hugging Face Trainer then wraps the model in
+    nn.DataParallel: each micro-batch copies the whole model to the second GPU and an optimizer
+    step takes twice the configured blocks (DECISIONS.md #61). Takes effect only if called before
+    CUDA is first used in the process. Returns True if it set the variable.
+    """
+    if "CUDA_VISIBLE_DEVICES" in os.environ:
+        return False
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_initialized():
+        return False  # too late; sfm.finetune.cpt refuses to train on several GPUs
+    os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+    return True
+
+
 def has_native_bf16(capability: tuple[int, int]) -> bool:
     """bf16 tensor cores need compute capability >= 8.0 (Ampere). T4 is 7.5, P100 is 6.0.
 

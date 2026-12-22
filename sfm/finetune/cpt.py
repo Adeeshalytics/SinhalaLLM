@@ -291,6 +291,7 @@ def _callback_class():
             self.skipped: list[int] = []
             self.losses: list[tuple[int, float]] = []
             self.log_path = self.out / "log.jsonl"
+            self.start_step, self.t0 = 0, time.time()
 
         def write(self, rec: dict) -> None:
             self.out.mkdir(parents=True, exist_ok=True)
@@ -308,6 +309,7 @@ def _callback_class():
             print(f"[cpt] step {step} val BPB {json.dumps(res)}")
 
         def on_train_begin(self, args, state, control, model=None, **kw):
+            self.start_step, self.t0 = state.global_step, time.time()
             if state.global_step == 0 and self.cfg.eval_every:
                 self._eval(model, 0)
 
@@ -316,6 +318,11 @@ def _callback_class():
             if acc is not None and acc.optimizer_step_was_skipped:
                 self.skipped.append(state.global_step)
                 self.write({"step": state.global_step, "skipped": True})
+            done = state.global_step - self.start_step
+            if done == 10 or (done > 10 and state.global_step % 100 == 0):
+                rate = done * self.tps / max(time.time() - self.t0, 1e-9)
+                hours = (state.max_steps - state.global_step) * self.tps / rate / 3600
+                print(f"[cpt] step {state.global_step}: {rate:,.0f} tokens/s this session, about {hours:.1f} h to go")
             if self.cfg.eval_every and state.global_step % self.cfg.eval_every == 0:
                 self._eval(model, state.global_step)
             if self.every is not None and self.every():
@@ -359,6 +366,15 @@ def _callback_class():
 def latest_checkpoint(out: str | Path) -> Path | None:
     cks = sorted(Path(out).glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))
     return cks[-1] if cks else None
+
+
+def stale_checkpoint(ckpt: str | Path, cfg: CPTConfig) -> str | None:
+    """Why `ckpt` cannot be resumed with `cfg`, or None if it can."""
+    state = json.loads((Path(ckpt) / "trainer_state.json").read_text(encoding="utf-8"))
+    got = state.get("train_batch_size")
+    if got is not None and got != cfg.batch_size:
+        return f"it took {got} blocks per micro-batch, not {cfg.batch_size} (several GPUs under DataParallel)"
+    return None
 
 
 def pull_checkpoint(repo: str, out: str | Path, token: str | None = None) -> Path | None:
@@ -414,6 +430,12 @@ def make_trainer(cfg: CPTConfig, model, dataset, out: Path, callback, max_steps:
         disable_tqdm=True,
         optim="adamw_torch",
     )
+    if args.n_gpu > 1:  # see sfm.env.use_one_gpu and DECISIONS.md #61
+        raise RuntimeError(
+            f"{args.n_gpu} GPUs are visible: the Trainer would use nn.DataParallel, which copies the model "
+            "every micro-batch and doubles the blocks per optimizer step. Set CUDA_VISIBLE_DEVICES=0 before "
+            "CUDA is first used (sfm.env.use_one_gpu)."
+        )
     trainer = Trainer(model=model, args=args, train_dataset=dataset, callbacks=[callback])
     callback.trainer = trainer
     return trainer
@@ -448,6 +470,13 @@ def train_cpt(
     resume = latest_checkpoint(out)
     if resume is None and push_to:
         resume = pull_checkpoint(push_to, out, token)
+    why = stale_checkpoint(resume, cfg) if resume is not None else None
+    if why:  # e.g. the first main session, which ran on two GPUs (DECISIONS.md #61)
+        print(f"[cpt] not resuming from {resume.name}: {why}; starting again from step 0")
+        for old in out.glob("checkpoint-*"):
+            shutil.rmtree(old)
+        (out / "log.jsonl").unlink(missing_ok=True)
+        resume = None
     if resume is not None:
         print(f"[cpt] resuming from {resume}")
     model, new_ids = build_model(cfg, tokenizer, token, new_tokens, model=model)
@@ -458,16 +487,19 @@ def train_cpt(
     trainer = make_trainer(cfg, model, dataset, out, cb, max_steps)
     t0 = time.time()
     trainer.train(resume_from_checkpoint=str(resume) if resume else None)
+    seconds = time.time() - t0
     step = trainer.state.global_step
     finished = step >= max_steps and not cb.stopped
     result = {
         "finished": finished,
         "step": step,
+        "start_step": cb.start_step,
         "max_steps": max_steps,
         "tokens": step * tps,
         "tokens_per_step": tps,
         "skipped_steps": cb.skipped,
-        "seconds": round(time.time() - t0),
+        "seconds": round(seconds),
+        "tokens_per_second": round((step - cb.start_step) * tps / max(seconds, 1e-9), 1),
         "new_token_ids": len(new_ids),
     }
     if finished:
@@ -647,4 +679,7 @@ def main(argv: list[str] | None = None) -> dict:
 
 if __name__ == "__main__":
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    from sfm.env import use_one_gpu
+
+    use_one_gpu()
     main()
