@@ -205,7 +205,8 @@ Each entry: date, decision, reason. Newest at the bottom.
     7.5% synthetic mixed script, 10% English. Synthetic text is generated from other corpus train
     documents with seeds `train:<id>` (eval uses `eval:`, in-training validation `val:`); each
     document feeds one stream. Documents are kept by a hash of their id with a probability set so
-    the targets are reached with a 1.5x margin, so the subset spans the whole corpus. English is
+    the targets are reached with a 1.5x margin, so the subset spans the whole corpus (as
+    implemented from #60 on). English is
     FineWeb-Edu `sample/10BT` files 000–002 in order (validation from file 013). Every document is
     checked against all eval-set texts (50-character n-grams) and dropped on a match: the English
     eval set is Wikipedia, which web crawls copy. Documents are packed as `[BOS] text [EOS]` into
@@ -248,3 +249,17 @@ Each entry: date, decision, reason. Newest at the bottom.
     context) against 1,024 for the others, which can only hurt it; (c) its samples are fluent
     locally but repeat phrases in loops and invent facts, as expected at 17M parameters.
     It answers the "how far does a tiny dedicated model get" question; it is not a chat model.
+
+## Phase 4 correction (before any Phase 4 GPU run)
+
+60. **Mix sampling fixed: kept documents are used in hash order.** The first run of notebook 04a
+    (commit 1f64960) read the kept documents in file order and stopped at the targets, so with
+    the 1.5x margin every mix ended after about 740K of the 1.13M train documents. The corpus
+    files are grouped by source (FineWeb-2, then Wikipedia), so those mixes held no Sinhala
+    Wikipedia and none of the last third of FineWeb-2, contrary to #53. Now the whole corpus is
+    read, the kept documents are sorted by their id hash and used in that order, so the documents
+    used are a uniform sample whatever the file order (test:
+    `test_mix_samples_whole_corpus_not_its_first_files`). The cache id includes the sampling
+    version, so the old mixes on the Hub (9 folders, about 1 GB) are never reused; notebook 04a is
+    run again. No training used the old mixes. The stability-check mix (keep 1.0) still takes the
+    first documents in file order, as #52 says.

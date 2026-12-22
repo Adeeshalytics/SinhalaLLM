@@ -108,7 +108,7 @@ Needs Phase 1 and notebook 02a finished, and the Gemma licence accepted (done fo
 GPU use is roughly 30 hours over several sessions (about one Kaggle week); the first GPU session
 prints a measured estimate.
 1. **Mixes first (CPU, no GPU quota):** import `notebooks/04a_cpt_data.ipynb`, Accelerator
-   **None**, Internet **On**, secrets attached, **Save & Run All**. 1–3 hours. If it stops early,
+   **None**, Internet **On**, secrets attached, **Save & Run All**. About 45 minutes. If it stops early,
    run it again: finished mixes are skipped. Done when it prints `done in ... min`.
 2. Import `notebooks/04_cpt.ipynb`, Accelerator **GPU T4 x2**, Internet **On**, secrets attached.
    Leave `RUN = "main"`. **Save & Run All.** The first session starts with the fp16 stability
