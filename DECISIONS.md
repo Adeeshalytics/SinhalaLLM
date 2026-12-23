@@ -285,3 +285,15 @@ Each entry: date, decision, reason. Newest at the bottom.
     prints its own speed after 10 steps and every 100 steps after that. Budgets (#54) will be
     set once that one-GPU speed is known, before any test-set result. Using both GPUs properly
     (DistributedDataParallel, one process per GPU) is in docs/BACKLOG.md.
+
+## Phase 4 budget (recorded before any Phase 4 test-set result)
+
+62. **Measured speed; budgets kept as in #54.** On one T4, `main` trained at 1,354 tokens/s
+    (steps 0–1,499, one session) and 1,320 tokens/s (steps 1,499–2,960, the next session),
+    about 24.5 seconds per 32,768-token step including validation and checkpoint uploads. At that
+    speed `main` (100M tokens) needs about 21 hours of training, so three sessions, the last
+    one short; each 20M-token ablation needs about 4.2 hours and fits in one session, about
+    29 GPU hours for all seven. That fits the free quota over about two Kaggle weeks, so no budget
+    is lowered. The GradScaler skipped one optimizer step (step 2,306) in the second session; the
+    rules of #52 apply to the stability check, and one skipped step in about 3,000 is the
+    scaler's normal adjustment of its scale, not a sign of overflow trouble.
