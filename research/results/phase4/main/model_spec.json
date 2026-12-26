@@ -1,0 +1,13 @@
+{
+ "models": [
+  {
+   "name": "cpt-main",
+   "repo_id": "google/gemma-3-1b-pt",
+   "dtype": "float32",
+   "adapter": "/tmp/sfm/cpt/main/final",
+   "adapter_repo": "pavithadeesha/sfm-cpt-main",
+   "role": "cpt",
+   "run": "main"
+  }
+ ]
+}

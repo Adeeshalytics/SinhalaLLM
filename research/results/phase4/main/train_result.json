@@ -1,0 +1,13 @@
+{
+ "finished": true,
+ "step": 3052,
+ "start_step": 2960,
+ "max_steps": 3052,
+ "tokens": 100007936,
+ "tokens_per_step": 32768,
+ "skipped_steps": [],
+ "seconds": 2434,
+ "tokens_per_second": 1238.7,
+ "new_token_ids": 0,
+ "final_dir": "/tmp/sfm/cpt/main/final"
+}
