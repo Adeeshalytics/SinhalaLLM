@@ -349,3 +349,21 @@ Each entry: date, decision, reason. Newest at the bottom.
     will be counted on CPU and reported; any later mix checks the Sinhala text before romanizing.
     (e) The ablations are evidence about direction and size at 20M tokens, as #54 says; with one
     noise pair they cannot rank small differences.
+
+## Two runs at once (before any run used it)
+
+65. **Ablations may run two at a time, one per T4, in separate processes.** Prompted by the
+    external review (2026-12-26). One CPT run uses one GPU (#61), and Kaggle's "GPU T4 x2" session
+    shows two. If quota is charged by session time, not per GPU, the second T4 is free capacity.
+    This is not yet checked: the owner compares the quota left before and after a one-run session
+    first (RUNBOOK, Phase 4 step 5), and two at once is used only if one session cost about its own
+    length. `sfm.finetune.cpt_run.run_parallel` starts two child processes, each the unchanged
+    single-GPU `run` with its own `CUDA_VISIBLE_DEVICES` and working folder. Results do not depend
+    on this choice: each run trains with the same code, config, seed and mix as it would alone (up
+    to the usual GPU nondeterminism). Safeguards: shared downloads happen once before the children
+    start; pairs that share a mix folder are refused; each run pushes only `phase4/<run>/**` and
+    the stability decision (this also applies to single runs, and fixes a latent overwrite of
+    other runs' files); the stability check must already exist. Speed is checked on the first
+    pair: each run prints its tokens/s, against about 1,340 for one run alone. If two at once is
+    much slower per run, it still helps as long as the pair finishes sooner than two runs in turn,
+    within one session.
