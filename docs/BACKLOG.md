@@ -28,8 +28,6 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 - Out-of-domain Sinhala test sets: FLORES+ devtest `sin_Sinh` and Belebele `sin_Sinh` passages (the
   same passages as `sin_Latn`, so the script gap is measured on identical content). About 1–2 GPU
   hours to score every model.
-- Run two ablations at once, one per T4 (separate `CUDA_VISIBLE_DEVICES` and working folders), once
-  it is confirmed that Kaggle charges quota by session time.
 - Move the eval-text check before romanization in `cpt_data.build_mix` for any new mix.
 - Real Singlish test set: check the IndoNLP 2025 Romanized-Sinhala shared-task data (Hub page,
   licence) before using it; test only.

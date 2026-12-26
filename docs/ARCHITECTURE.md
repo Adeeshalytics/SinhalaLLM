@@ -277,3 +277,19 @@ A run may set `seed` (LoRA initialisation and data order; default 1234). The mix
 on it, so `abl-base-s2` trains on exactly the blocks of `abl-base` and their gap measures training
 noise, which the paired CIs do not cover (DECISIONS.md #64).
 
+**Two runs at once** (`run_parallel`, DECISIONS.md #65). Kaggle gives two T4s, and one CPT run
+uses one (the Trainer must not see both, #61). `run_parallel([a, b], ...)` starts two child
+processes, `python -m sfm.finetune.cpt_run --run a ...` with `CUDA_VISIBLE_DEVICES=0` and the
+same for `b` with `1`. Each child is the ordinary single-GPU `run`, so the training code is the
+same as for one run alone. What had to change:
+- **Shared downloads happen once, first.** The parent pulls the corpus, results and eval sets and the
+  base model before the children start, so two processes never write the same files at once.
+- **Separate working folders** (`<work>/parallel/<run>/`), and pairs that would share a mix folder
+  (same shares and tokenizer, e.g. abl-base and abl-base-s2) are refused.
+- **Each run pushes only its own results** (`phase4/<run>/**` and the stability decision). Before,
+  a run pushed all of `phase4/`, including copies of other runs' files pulled at its start, which
+  could overwrite newer files pushed meanwhile by the other process.
+- The parent never starts CUDA (it counts GPUs with `nvidia-smi -L`), prints each child's output
+  with a `[run]` prefix, saves it to `output.log`, and installs the scoring packages before the
+  children start so two `pip install`s never race.
+

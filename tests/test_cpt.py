@@ -582,7 +582,9 @@ def test_run_end_to_end_offline(docs, tiny_tok, tmp_path, monkeypatch):
     }
     pushed = []
     monkeypatch.setattr(cpt_run, "_setup", lambda *a, **k: paths)
-    monkeypatch.setattr(sfm.hub, "push_folder", lambda *a, **k: pushed.append(a[1] if len(a) > 1 else k))
+    monkeypatch.setattr(
+        sfm.hub, "push_folder", lambda *a, **k: pushed.append((a[1] if len(a) > 1 else k, k.get("allow_patterns")))
+    )
     monkeypatch.setattr(sfm.hub, "pull_folder", lambda *a, **k: None)
     monkeypatch.setattr(cpt_run, "ENGLISH_TRAIN_FILES", [str(eng)])
     monkeypatch.setattr(cpt_run, "ENGLISH_VAL_FILE", str(eng))
@@ -595,7 +597,12 @@ def test_run_end_to_end_offline(docs, tiny_tok, tmp_path, monkeypatch):
     assert (res_root / "phase4" / "bpb" / "bpb_cpt-main.json").exists()
     md = (res_root / "phase4" / "main" / "comparison.md").read_text(encoding="utf-8")
     assert "### cpt-main" in md and "| sinhala |" in md
-    assert "u/sfm-cpt-main" in pushed and "u/sfm-results" in pushed
+    repos = [r for r, _ in pushed]
+    assert "u/sfm-cpt-main" in repos and "u/sfm-results" in repos
+    # results pushes carry only this run's files (and the shared decision), never other runs' copies
+    allowed = {"phase4/main/**", "phase4/stability/**", "bpb_*.json"}
+    assert all(set(pats) <= allowed for r, pats in pushed if r == "u/sfm-results"), pushed
+    assert out["results_dir"] == str(res_root / "phase4" / "main")
 
 
 def test_mix_samples_whole_corpus_not_its_first_files(tmp_path):
@@ -665,3 +672,78 @@ def test_resume_ignores_checkpoint_with_another_batch_size(mix_dir, tiny_tok, tm
         return [r["loss"] for r in map(json.loads, (p / "log.jsonl").read_text().splitlines()) if "loss" in r]
 
     assert losses(tmp_path / "a") == losses(tmp_path / "b")
+
+
+def test_parallel_pair_checks():
+    from sfm.finetune.cpt_run import check_pair, load_runs
+
+    runs = load_runs()
+    check_pair(["abl-ro10", "abl-ro20"], runs, 2)
+    check_pair(["abl-base", "abl-tokext"], runs, 2)  # same shares, different tokenizer: different mixes
+    for names, err in (
+        (["abl-ro10"], ValueError),
+        (["abl-ro10", "abl-ro10"], ValueError),
+        (["abl-ro10", "nope"], ValueError),
+        (["abl-base", "abl-base-s2"], ValueError),  # the same mix folder
+    ):
+        with pytest.raises(err):
+            check_pair(names, runs, 2)
+    with pytest.raises(RuntimeError, match="T4 x2"):
+        check_pair(["abl-ro10", "abl-ro20"], runs, 1)
+
+
+CHILD = """
+import json, os, sys
+gpu = os.environ["CUDA_VISIBLE_DEVICES"]
+print("child on gpu", gpu, "token set", bool(os.environ.get("HF_TOKEN")), "threads", os.environ["OMP_NUM_THREADS"])
+if sys.argv[2] == "abl-ro20" and sys.argv[3] == "fail":
+    sys.exit(3)
+json.dump({"finished": True, "gpu": gpu, "user": os.environ["HF_USER"], "results_dir": "r"}, open(sys.argv[1], "w"))
+"""
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_run_parallel_one_process_per_gpu(tmp_path, monkeypatch, capsys, fail):
+    import sys
+
+    from sfm.env import Deadline
+    from sfm.finetune import cpt_run
+
+    minutes = []
+
+    def cmd(name, work, mins, summary):
+        minutes.append(mins)
+        return [sys.executable, "-c", CHILD, str(summary), name, "fail" if fail else "ok"]
+
+    monkeypatch.setattr(cpt_run, "child_command", cmd)
+    monkeypatch.setattr(cpt_run, "_prefetch", lambda *a, **k: None)
+    out = cpt_run.run_parallel(["abl-ro10", "abl-ro20"], "u", "secret-value", tmp_path, Deadline(600), n_gpus=2)
+    assert out["abl-ro10"] == {"finished": True, "gpu": "0", "user": "u", "results_dir": "r"}
+    if fail:
+        assert out["abl-ro20"]["finished"] is False and out["abl-ro20"]["error"] == "exit code 3"
+    else:
+        assert out["abl-ro20"]["gpu"] == "1"
+    printed = capsys.readouterr().out
+    assert "[abl-ro10] child on gpu 0 token set True threads 2" in printed
+    assert "[abl-ro20] child on gpu 1" in printed and "secret-value" not in printed
+    assert "child on gpu 1" in (tmp_path / "parallel" / "abl-ro20" / "output.log").read_text(encoding="utf-8")
+    assert all(590 < m < 600 for m in minutes)
+
+
+def test_child_main_runs_one_run_and_writes_summary(tmp_path, monkeypatch):
+    from sfm.finetune import cpt_run
+
+    seen = {}
+
+    def fake_run(name, hf_user, token, work, deadline, runs_file):
+        seen.update(name=name, user=hf_user, token=token, work=work, minutes=deadline.max_minutes)
+        return {"finished": True, "step": 5}
+
+    monkeypatch.setattr(cpt_run, "run", fake_run)
+    monkeypatch.setenv("HF_USER", "u")
+    monkeypatch.setenv("HF_TOKEN", "t")
+    summary = tmp_path / "s.json"
+    argv = ["--run", "abl-ro0", "--work", str(tmp_path), "--max-minutes", "123.4", "--summary", str(summary)]
+    cpt_run.main(argv)
+    assert seen == {"name": "abl-ro0", "user": "u", "token": "t", "work": str(tmp_path), "minutes": 123.4}
+    assert json.loads(summary.read_text()) == {"finished": True, "step": 5}

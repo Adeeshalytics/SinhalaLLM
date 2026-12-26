@@ -121,8 +121,19 @@ after 10 steps and every 100 steps.
    from the checkpoint in `pavithadeesha/sfm-cpt-main`.
 4. Done when the last cell shows the comparison table. Paste the output to Claude.
 5. Then the ablations, one session each, in this order: set `RUN = "abl-base"`, Save & Run All;
-   then `abl-ro0`, `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`, `abl-tokext` and `abl-base-s2`
-   (the same as abl-base with another seed; any time after abl-base). Changing `RUN` is the only edit.
+   then `abl-ro0`, then `abl-base-s2` (abl-base with another seed: no ablation can be judged until
+   its gap to abl-base is known, DECISIONS #64), then `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`,
+   `abl-tokext`. Changing `RUN` is the only edit.
+   **Two at once (DECISIONS #65):** first check how Kaggle counts quota. Note the GPU hours left
+   (the GPU quota shown in the notebook editor's side panel) before a one-run
+   session and after it. If it went down by about the session's length (about 4.3 h for an ablation),
+   both GPUs cost the same as one, so run two at once:
+   - **Import `notebooks/04_cpt.ipynb` again** (its cells changed: it now has `RUN2`).
+   - Set `RUN` and `RUN2`, then Save & Run All. Pairs, in order: `abl-base-s2` + `abl-ro10`,
+     `abl-ro20` + `abl-en0`, `abl-en5` + `abl-tokext`.
+   - Output lines start with `[abl-ro10]` or `[abl-ro20]`. Paste the whole output to Claude.
+   - `abl-base` and `abl-base-s2` cannot run together (same data folder); the notebook refuses.
+   If the quota went down by about twice the session's length, keep running one at a time.
 6. If the stability check fails for both models, the notebook stops with
    `no base model passed the stability check`. Paste the output to Claude; do not retry.
 

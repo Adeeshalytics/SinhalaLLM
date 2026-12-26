@@ -3,6 +3,11 @@
     from sfm.finetune.cpt_run import run
     run("main", HF_USER, HF_TOKEN, WORK, deadline)
 
+or two runs at once, one per T4, each in its own process and folder (DECISIONS.md #65):
+
+    from sfm.finetune.cpt_run import run_parallel
+    run_parallel(["abl-ro10", "abl-ro20"], HF_USER, HF_TOKEN, WORK, deadline)
+
 Steps, each skipped when its output already exists (locally or on the Hub), so rerunning the
 notebook continues where the last session stopped:
   1. Base-model decision (shared by all runs; DECISIONS.md #44, #52): the fp16 stability check on
@@ -20,11 +25,16 @@ imported; code cloned from GitHub is always current.
 
 from __future__ import annotations
 
+import argparse
 import copy
 import gc
 import hashlib
 import json
+import os
 import shutil
+import subprocess
+import sys
+import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -37,6 +47,7 @@ from sfm.finetune.cpt_data import MixConfig
 use_one_gpu()
 
 RUNS_FILE = "configs/cpt_runs.json"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 FINEWEB_EDU = "hf://datasets/HuggingFaceFW/fineweb-edu/sample/10BT/"
 ENGLISH_TRAIN_FILES = [f"{FINEWEB_EDU}{i:03d}_00000.parquet" for i in range(3)]
 ENGLISH_VAL_FILE = f"{FINEWEB_EDU}013_00000.parquet"  # not read for training
@@ -298,7 +309,10 @@ def run(name: str, hf_user: str, token: str | None, work: str | Path, deadline, 
     results_repo, evalsets, corpus_dir = p["results_repo"], p["evalsets"], p["corpus_dir"]
 
     def push_results(msg: str) -> None:
-        push_folder(res_root, results_repo, token=token, message=msg, allow_patterns=["phase4/**"])
+        # only this run's files: res_root also holds copies of other runs' results pulled at the start,
+        # which a run in the other process may have updated since (DECISIONS.md #65)
+        patterns = [f"phase4/{name}/**", "phase4/stability/**"]
+        push_folder(res_root, results_repo, token=token, message=msg, allow_patterns=patterns)
 
     # ---- 1. base model and precision (once for all runs)
     decision_file = res / "stability" / "decision.json"
@@ -367,7 +381,7 @@ def run(name: str, hf_user: str, token: str | None, work: str | Path, deadline, 
     if not result["finished"]:
         push_results(f"Phase 4 {name}: step {result['step']}")
         print(f"[cpt-run] NOT FINISHED at step {result['step']}/{result['max_steps']}: run the notebook again")
-        return {"finished": False, **result}
+        return {"finished": False, **result, "results_dir": str(out)}
 
     # ---- 4. test-set BPB and the comparison
     models_file = Path("configs/models.json")
@@ -407,4 +421,166 @@ def run(name: str, hf_user: str, token: str | None, work: str | Path, deadline, 
     else:
         print(f"[cpt-run] comparison waits for {ref}: run that one too")
     push_results(f"Phase 4 {name}: finished")
-    return {"finished": True, **result, "comparison": report}
+    return {"finished": True, **result, "comparison": report, "results_dir": str(out)}
+
+
+# ---- two runs at once, one per GPU (DECISIONS.md #65)
+
+
+def gpu_count() -> int:
+    """GPUs on the machine, from nvidia-smi, so the calling process never starts CUDA itself."""
+    try:
+        out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return 0
+    return sum(1 for line in out.splitlines() if line.startswith("GPU "))
+
+
+def check_pair(names: list[str], runs: dict, n_gpus: int) -> None:
+    """Refuse a pair that cannot run side by side, before anything is downloaded."""
+    if len(names) != 2 or names[0] == names[1]:
+        raise ValueError(f"run_parallel takes two different runs, got {names}")
+    for n in names:
+        if n not in runs["runs"]:
+            raise ValueError(f"unknown run {n!r}; see {RUNS_FILE}")
+    a, b = (runs["runs"][n] for n in names)
+    if (mix_config(a).mix_id("t"), a.get("new_tokens", 0)) == (mix_config(b).mix_id("t"), b.get("new_tokens", 0)):
+        raise ValueError(f"{names[0]} and {names[1]} use the same mix folder; run them one after the other")
+    if n_gpus < 2:
+        raise RuntimeError(f"{n_gpus} GPU(s) visible: set the Kaggle accelerator to GPU T4 x2, or leave RUN2 empty")
+
+
+def child_command(name: str, work: Path, minutes: float, summary: Path) -> list[str]:
+    return [
+        sys.executable,
+        "-m",
+        "sfm.finetune.cpt_run",
+        "--run",
+        name,
+        "--work",
+        str(work),
+        "--max-minutes",
+        f"{minutes:.1f}",
+        "--summary",
+        str(summary),
+    ]
+
+
+def child_env(gpu: int, hf_user: str, token: str | None) -> dict:
+    env = dict(os.environ)
+    env |= {
+        "CUDA_VISIBLE_DEVICES": str(gpu),
+        "HF_USER": hf_user,
+        "PYTHONUNBUFFERED": "1",
+        "OMP_NUM_THREADS": "2",  # 4 CPUs shared by two processes
+        "HF_HUB_DISABLE_PROGRESS_BARS": "1",
+    }
+    if token:
+        env["HF_TOKEN"] = token
+    return env
+
+
+def _tee(proc: subprocess.Popen, name: str, log: Path) -> None:
+    with log.open("w", encoding="utf-8") as f:
+        for line in proc.stdout:
+            f.write(line)
+            f.flush()
+            print(f"[{name}] {line}", end="", flush=True)
+
+
+def _ram_gb() -> str:
+    try:
+        info = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
+        return f"{int(info['MemTotal'].split()[0]) / 1e6:.0f} GB RAM, {int(info['MemAvailable'].split()[0]) / 1e6:.0f} GB free"
+    except (OSError, KeyError, ValueError):
+        return "RAM unknown"
+
+
+def _prefetch(hf_user: str, token: str | None, work: Path, runs: dict) -> None:
+    """Shared downloads once, before the two processes start, so they never write the same files at once."""
+    from huggingface_hub import snapshot_download
+
+    p = _setup(hf_user, token, work)  # corpus in the shared scratch folder, results and eval sets here
+    decision_file = p["res"] / "stability" / "decision.json"
+    if not decision_file.exists():
+        raise RuntimeError("no stability decision yet: run one run alone first (it runs the check once for all)")
+    base = json.loads(decision_file.read_text(encoding="utf-8"))["base_model"]
+    snapshot_download(base, token=token, allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt"])
+    from sfm.env import ensure_packages
+
+    ensure_packages({"bitsandbytes": "bitsandbytes>=0.46.1", "peft": "peft>=0.13"})  # test-set scoring needs them
+
+
+def run_parallel(
+    names: list[str],
+    hf_user: str,
+    token: str | None,
+    work: str | Path,
+    deadline,
+    runs_file: str = RUNS_FILE,
+    n_gpus: int | None = None,
+) -> dict[str, dict]:
+    """Run two CPT runs at the same time, run i on GPU i, each in its own process and work folder.
+
+    Each process is an ordinary single-GPU `run` (the same code as one run alone); its output is
+    printed with a `[run]` prefix and saved to `<work>/parallel/<run>/output.log`.
+    """
+    runs = load_runs(runs_file)
+    check_pair(names, runs, gpu_count() if n_gpus is None else n_gpus)
+    work = Path(work)
+    print(f"[cpt-run] two runs at once: {names[0]} on GPU 0, {names[1]} on GPU 1; {_ram_gb()}")
+    _prefetch(hf_user, token, work, runs)
+    minutes = deadline.remaining_minutes() - 2
+    procs, threads, summaries = [], [], {}
+    for gpu, name in enumerate(names):
+        d = work / "parallel" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "summary.json").unlink(missing_ok=True)
+        proc = subprocess.Popen(
+            child_command(name, d, minutes, d / "summary.json"),
+            env=child_env(gpu, hf_user, token),
+            cwd=REPO_ROOT,  # run() reads configs/ relative to the repo
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        t = threading.Thread(target=_tee, args=(proc, name, d / "output.log"), daemon=True)
+        t.start()
+        procs.append((name, proc, d))
+        threads.append(t)
+    for (name, proc, d), t in zip(procs, threads, strict=True):
+        code = proc.wait()
+        t.join()
+        f = d / "summary.json"
+        if code == 0 and f.exists():
+            summaries[name] = json.loads(f.read_text(encoding="utf-8"))
+        else:
+            print(f"[cpt-run] {name} FAILED with exit code {code}; its output is in {d / 'output.log'}")
+            summaries[name] = {"finished": False, "error": f"exit code {code}", "results_dir": None}
+    print(f"[cpt-run] {_ram_gb()} at the end")
+    return summaries
+
+
+def main(argv: list[str] | None = None) -> dict:
+    """One run in this process (used by run_parallel); secrets come from the environment."""
+    from sfm.env import Deadline, get_secret
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--max-minutes", type=float, required=True)
+    ap.add_argument("--summary", default=None, help="write the run's summary JSON here")
+    ap.add_argument("--runs-file", default=RUNS_FILE)
+    a = ap.parse_args(argv)
+    hf_user = get_secret("HF_USER", required=True)
+    token = get_secret("HF_TOKEN")
+    summary = run(a.run, hf_user, token, a.work, Deadline(a.max_minutes, margin_minutes=5), runs_file=a.runs_file)
+    if a.summary:
+        Path(a.summary).write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
+    return summary
+
+
+if __name__ == "__main__":
+    main()
