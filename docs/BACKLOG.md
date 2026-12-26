@@ -22,9 +22,10 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 
 ## From the external review (2026-12-26)
 
-- CPU contamination audit: count train-split documents (SinhalaGPT trained on all of them, with no
-  eval-text filter) and romanized/mixed mix documents (DECISIONS #64d) that share a 50-character
-  window with a test paragraph; rescore every model on the clean subset from the stored per-text NLL.
+- Rerun `python -m sfm.eval.contamination` when the ablations are done, so every run gets clean-subset
+  numbers (DECISIONS #66e). It rescans the corpus in about 5 minutes on 14 CPU workers.
+- Eval-set paragraph selection: drop paragraphs repeated across many corpus documents (boilerplate)
+  when any new test set is built (DECISIONS #66a); the current sets stay frozen.
 - Out-of-domain Sinhala test sets: FLORES+ devtest `sin_Sinh` and Belebele `sin_Sinh` passages (the
   same passages as `sin_Latn`, so the script gap is measured on identical content). About 1–2 GPU
   hours to score every model.

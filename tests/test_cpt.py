@@ -513,6 +513,54 @@ def test_prepare_mix_builds_once_then_reuses(docs, tiny_tok, tmp_path):
     assert len(tok) == n_before and d4 != d1 and "+1:" in m4["tokenizer"]
 
 
+def test_stream_leak_rebuilds_mix_and_finds_leaked_sources(docs, tiny_tok, tmp_path):
+    """sfm.eval.contamination.stream_leak: same streams as the real mix; leaked Romanized sources found."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from sfm.eval import contamination as C
+    from sfm.eval.sets import build_sets, load_sets, write_sets
+    from sfm.finetune import cpt_data
+    from sfm.finetune.cpt_run import prepare_mix
+
+    si, en = docs
+    write_sets(build_sets(si[:3], n=3), tmp_path / "evalsets")
+    test = load_sets(tmp_path / "evalsets")["sinhala"]
+    # every other train document carries a test paragraph
+    train = [(i, t + ("\n" + test[k % len(test)]["text"] if k % 2 else "")) for k, (i, t) in enumerate(si[10:])]
+    corpus = tmp_path / "corpus"
+    for split, rows in (("train", train), ("validation", si[:10])):
+        (corpus / "data" / split).mkdir(parents=True)
+        pq.write_table(
+            pa.table({"id": [i for i, _ in rows], "text": [t for _, t in rows]}), corpus / "data" / split / "0.parquet"
+        )
+    nbytes = sum(len(t.encode()) for _, t in train)
+    (corpus / "stats.json").write_text(json.dumps({"by_split": {"train": {"bytes": nbytes}}}))
+    eng = tmp_path / "en.parquet"
+    pq.write_table(pa.table({"id": [i for i, _ in en], "text": [t for _, t in en]}), eng)
+    run = {"max_tokens": 20_000, "romanized_share": 0.6, "english_share": 0.10}  # many Romanized docs
+    tok = tiny_tok()
+    _, real = prepare_mix(
+        run, "base", tok, [], tmp_path / "w1", corpus, tmp_path / "evalsets", None, None, english_files=[str(eng)]
+    )
+    idx = C.WindowIndex([x["text"] for x in test])
+    ids = [x["id"] for x in test]
+    lk = C.stream_leak(run, "base", tok, [], corpus, tmp_path / "evalsets", tmp_path / "w2", idx, ids)
+    assert C.same_streams(lk["meta"], real)  # English (left out here) does not change the other streams
+    leaked = 0
+    for s in ("romanized", "mixed"):
+        st = lk["streams"][s]
+        assert st["stream_docs"] == real["docs"][s] > 0 and st["leaked_docs"] <= st["stream_docs"]
+        assert set(st["test_paragraphs"]) <= set(ids) and bool(st["test_paragraphs"]) == bool(st["leaked_docs"])
+        leaked += st["leaked_docs"]
+    assert 0 < leaked < lk["streams"]["romanized"]["stream_docs"] + lk["streams"]["mixed"]["stream_docs"]
+    caught = sum(lk["streams"][s]["caught_after_romanizing"] for s in ("romanized", "mixed"))
+    assert caught <= lk["meta"]["removed"]["decontam"]
+    # the Sinhala-stream copies were caught by the eval-text check, the transliterated ones were not
+    assert lk["meta"]["removed"]["decontam"] > 0
+    assert cpt_data.make_romanized.__module__ == "sfm.romanize"  # patches undone
+
+
 @pytest.mark.torch
 def test_run_end_to_end_offline(docs, tiny_tok, tmp_path, monkeypatch):
     """The notebook-04 path (stability check -> mix -> train -> test BPB -> report) with Hub calls stubbed."""
