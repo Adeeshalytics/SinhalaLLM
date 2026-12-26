@@ -19,7 +19,7 @@ Tokenization, Continued Pretraining and Synthetic Romanization.*
 | 1 | Corpus pipeline (clean, dedup, decontaminate, split) | code done; full Kaggle run pending |
 | 2 | Tokenizers, romanizer, base-model selection by BPB | done: base model Gemma-3-1B; Llama-3-8B and SinLlama references scored ([selection](research/results/phase2/selection.md)) |
 | 3 | SinhalaGPT from scratch | done: 16.8M parameters, 600M tokens in 2.7 GPU hours ([vs Gemma-3-1B](research/results/phase3/vs_gemma-3-1b-pt/comparison.md)) |
-| 4 | Continued pretraining (CPT) | code done; Kaggle runs pending |
+| 4 | Continued pretraining (CPT) | main run done: vs Gemma-3-1B, Sinhala −29%, real Romanized −38%, English +2.4% ([comparison](research/results/phase4/main/comparison.md)); ablations pending |
 | 5 | Instruction tuning, merge, GGUF | not started |
 | 6 | Evaluation harness | not started |
 | 7 | Gradio Space and release | not started |

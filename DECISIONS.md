@@ -297,3 +297,24 @@ Each entry: date, decision, reason. Newest at the bottom.
     is lowered. The GradScaler skipped one optimizer step (step 2,306) in the second session; the
     rules of #52 apply to the stability check, and one skipped step in about 3,000 is the
     scaler's normal adjustment of its scale, not a sign of overflow trouble.
+
+## Phase 4 results
+
+63. **`main` result: large gains in Sinhala and Romanized text, a small English loss.** Training
+    finished in three sessions: 3,052 steps, 100.0M tokens, about 20.8 GPU hours, one GradScaler
+    skip (step 2,306). Test-set BPB against Gemma-3-1B on the same texts, paired bootstrap 95% CIs
+    (`research/results/phase4/main/comparison.md`): Sinhala 0.733 → 0.519 (−29.2%); real
+    Romanized Sinhala (Belebele `sin_Latn`, 488 texts) 3.028 → 1.866 (−38.4%); synthetic
+    Singlish 3.093 → 1.578 (−49.0%); synthetic mixed script 2.323 → 1.157 (−50.2%); English
+    0.870 → 0.891 (**+2.4%, CI [+2.2%, +2.6%]: worse**, a real if small loss despite the 10% English
+    share; English validation BPB improved for the first ~13M tokens, then rose). Against the
+    other references (`vs_*` folders; Llama-3-8B and SinLlama were scored on 500 texts per set):
+    Sinhala is 0.8% better than SinhalaGPT-small and 30% better than Llama-3-8B but 12% worse than
+    SinLlama; on real Romanized text it is 33% better than Llama-3-8B and 43% better than SinLlama.
+    **Caveats:** (a) as in #59, the Sinhala test paragraphs come from held-out documents of the
+    same web/Wikipedia pool as the training mix; (b) the synthetic sets are made by our own
+    romanizer, which also made the Romanized training text, so their gains overstate real-world
+    gains: Belebele is the fair Romanized number, and it is one domain (FLORES passages);
+    (c) BPB measures how well the model predicts text, not whether it answers questions; accuracy
+    benchmarks come in Phase 6. Validation BPB had nearly flattened by the end (Sinhala 0.5027 at
+    step 3,000, 0.5024 at 3,052, with the learning rate at its floor).

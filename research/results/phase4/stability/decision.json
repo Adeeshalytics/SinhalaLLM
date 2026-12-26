@@ -1,0 +1,16 @@
+{
+ "base_model": "google/gemma-3-1b-pt",
+ "fp32_modules": [],
+ "attempts": [
+  {
+   "base_model": "google/gemma-3-1b-pt",
+   "fp32_modules": [],
+   "passed": true,
+   "failures": [],
+   "tokens_per_second": 298.3,
+   "peak_gpu_gb": 12.68,
+   "max_activation": 196.5,
+   "skipped_steps": []
+  }
+ ]
+}
