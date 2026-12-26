@@ -24,6 +24,11 @@ Tokenization, Continued Pretraining and Synthetic Romanization.*
 | 6 | Evaluation harness | not started |
 | 7 | Gradio Space and release | not started |
 
+**Contamination audit:** 312 of the 1,000 Sinhala test paragraphs share text with the training
+corpus. On the 688 clean paragraphs every model gap above moves by at most about 2 percentage points
+(CPT vs Gemma-3-1B on Sinhala: −27.9% instead of −29.2%) and no conclusion changes
+([audit](research/results/contamination/report.md), DECISIONS #66).
+
 Every number in this table comes from a file in `research/results/` produced by code. The paper's
 results (`research/report.md`) are filled in once the evaluation harness (`python -m sfm.eval.run`,
 Phase 6) has run.

@@ -293,3 +293,30 @@ same as for one run alone. What had to change:
   with a `[run]` prefix, saves it to `output.log`, and installs the scoring packages before the
   children start so two `pip install`s never race.
 
+
+## Audit: test-set contamination (`sfm.eval.contamination`)
+
+Why: SinhalaGPT trained on the whole train split with no eval-text filter, and the CPT mixes checked
+the Romanized streams only after transliteration (DECISIONS.md #64d). The test paragraphs come from
+test-split *documents*; documents are near-deduplicated before splitting, but a train page can still
+quote or syndicate a paragraph. The audit measures this on CPU, with no GPU and no new scoring.
+
+- **Window index.** Every 50-character window of every `sinhala` test paragraph is hashed with the
+  same normalisation as `sfm.decontam`, into one sorted array. A (window, paragraph) list says which
+  paragraphs own each window (a window can occur in two paragraphs).
+- **Scan.** Each train document's windows are looked up with `np.searchsorted` in worker processes;
+  only documents with a hit come back. Per paragraph: how many of its windows occur in train text,
+  in how many documents, and a few example document ids. A paragraph is *contaminated* if any window
+  occurs; the rest form the *clean subset*. `romanized_synth` and `mixed_synth` are the same
+  paragraphs (same ids, checked), so they share it.
+- **Clean-subset BPB.** BPB results store per-text NLL and bytes in eval-set order, so each model's
+  BPB is recomputed on the clean and contaminated texts, and the main model gaps get paired bootstrap
+  CIs on all texts and on the clean subset. Models scored on the first 500 texts use the first 500
+  entries of the mask.
+- **Romanized-stream leak.** `stream_leak` rebuilds a run's mix with the real tokenizer and the same
+  code, wrapping the transliteration functions so each Romanized/mixed source document is checked in
+  Sinhala script. A source counts as leaked if it overlaps a test paragraph and its transliteration
+  still passes the mix's eval-text check (some copies are caught there because parts of a
+  romanization can match the eval set's romanization exactly). The English stream is left out: it is
+  filled after the Sinhala streams and cannot change them. The rebuilt stream counts must equal the
+  Hub mix's `meta.json`, which proves the rebuild took the same documents.

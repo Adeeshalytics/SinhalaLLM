@@ -367,3 +367,39 @@ Each entry: date, decision, reason. Newest at the bottom.
     pair: each run prints its tokens/s, against about 1,340 for one run alone. If two at once is
     much slower per run, it still helps as long as the pair finishes sooner than two runs in turn,
     within one session.
+
+## Contamination audit
+
+66. **Test-set contamination audit: real overlap, conclusions unchanged; clean-subset numbers are
+    reported from now on.** Prompted by the external review (#64d). Code:
+    `sfm.eval.contamination`; results: `research/results/contamination/` (laptop CPU, no GPU).
+    (a) **Overlap.** 312 of the 1,000 `sinhala` test paragraphs share at least one 50-character
+    window with the 1,131,399 train-split documents; 145 have more than 90% of their windows in train
+    text, and 14 occur in 100 or more train documents (one in 8,511), so some test paragraphs are
+    repeated site boilerplate that the line-level boilerplate filter (#16, lines up to 200 characters)
+    did not catch. Splitting by document and near-deduplicating documents did not stop paragraph-level
+    copies. `romanized_synth` and `mixed_synth` are the same paragraphs, so the same 688 form their
+    clean subset.
+    (b) **Every model finds the contaminated paragraphs easier**, including models that never saw
+    our corpus (Gemma-3-1B: 0.700 BPB on them vs 0.747 on the clean ones; Qwen3-1.7B 0.950 vs
+    0.976), so part of the difference is that repeated web text is easier, not memorisation.
+    SinhalaGPT gains the most from them (0.467 vs 0.547), as expected from a model trained on them.
+    (c) **Model gaps on the clean subset** (paired bootstrap 95% CIs, `report.md`): SinhalaGPT vs
+    Gemma-3-1B on Sinhala −26.8% (all texts −28.6%); CPT `main` vs Gemma −27.9% (−29.2%); `main` vs
+    SinhalaGPT −1.5% [−0.0107, −0.0060 BPB] (−0.8%), so the "17M model about equals the 1B CPT
+    model" result holds on clean text, with CPT slightly ahead; `main` vs Llama-3-8B −28.4%
+    (−29.8%); `main` vs SinLlama +11.8% (+12.2%); synthetic Singlish vs Gemma −47.5% (−49.0%).
+    Every gap moves by at most about 2 percentage points and no conclusion changes. The remaining
+    caveat is the one in #59 and #63: the clean paragraphs still come from the same web/Wikipedia
+    pool as our training data, which only out-of-domain sets can address (BACKLOG).
+    (d) **Romanized-stream leak (#64d)**, counted by rebuilding every mix with a Romanized stream; all
+    seven rebuilds match the Hub mixes' document and token counts exactly. `main`: 38 of 7,513
+    romanized and 54 of 6,991 mixed documents had a Sinhala source overlapping a test paragraph and
+    passed the check after transliteration (75 and 18 more were caught there), touching 24 test
+    paragraphs; the 20M-token ablations: 10 to 26 documents each (abl-base 22, touching 10). All of
+    these paragraphs are in the contaminated set of (a), so the clean subset excludes them.
+    (e) **Rule from here on:** results on `sinhala`, `romanized_synth` and `mixed_synth` are reported
+    on all texts and on the clean subset (the 688 paragraphs with no overlap), with the clean figure
+    named first in the write-up. The test sets themselves stay frozen: replacing them now would break
+    comparability with every result so far. This rule is written after seeing (c); it changes no
+    conclusion.
