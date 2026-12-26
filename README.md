@@ -16,16 +16,17 @@ Tokenization, Continued Pretraining and Synthetic Romanization.*
 | Phase | What | Status |
 | --- | --- | --- |
 | 0 | Scaffold, tests, CI, runbook | done |
-| 1 | Corpus pipeline (clean, dedup, decontaminate, split) | code done; full Kaggle run pending |
+| 1 | Corpus pipeline (clean, dedup, decontaminate, split) | done: FineWeb-2 + Sinhala Wikipedia, about 1.13M training documents |
 | 2 | Tokenizers, romanizer, base-model selection by BPB | done: base model Gemma-3-1B; Llama-3-8B and SinLlama references scored ([selection](research/results/phase2/selection.md)) |
 | 3 | SinhalaGPT from scratch | done: 16.8M parameters, 600M tokens in 2.7 GPU hours ([vs Gemma-3-1B](research/results/phase3/vs_gemma-3-1b-pt/comparison.md)) |
-| 4 | Continued pretraining (CPT) | main run done: vs Gemma-3-1B, Sinhala −29%, real Romanized −38%, English +2.4% ([comparison](research/results/phase4/main/comparison.md)); ablations pending |
+| 4 | Continued pretraining (CPT) | main run done: vs Gemma-3-1B, Sinhala −29%, real Romanized −38%, English +2.4% ([comparison](research/results/phase4/main/comparison.md)); ablations: abl-base done ([comparison](research/results/phase4/abl-base/comparison.md)), 7 to go |
 | 5 | Instruction tuning, merge, GGUF | not started |
 | 6 | Evaluation harness | not started |
 | 7 | Gradio Space and release | not started |
 
-Results will appear here once produced by `python -m sfm.eval.run`. No numbers are reported
-before then.
+Every number in this table comes from a file in `research/results/` produced by code. The paper's
+results (`research/report.md`) are filled in once the evaluation harness (`python -m sfm.eval.run`,
+Phase 6) has run.
 
 ## Layout
 
@@ -44,7 +45,7 @@ Large files (data, checkpoints, weights) live on the Hugging Face Hub, never in 
 ## Quick start (local, CPU)
 
 ```bash
-make venv          # Python 3.11 (Linux) / 3.12 (Windows)
+make venv          # local dev uses Python 3.12; CI tests 3.11 and 3.13; Kaggle runs 3.13
 make install-dev   # tests + lint only
 make check         # lint + tests + smoke
 ```

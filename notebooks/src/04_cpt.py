@@ -13,7 +13,8 @@
 # scores the model on the frozen test sets and compares it with the base model.
 #
 # **Runs** (configs/cpt_runs.json): `main` (100M tokens, several sessions), then the ablations
-# `abl-base`, `abl-ro0`, `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`, `abl-tokext` (20M tokens each).
+# `abl-base`, `abl-ro0`, `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`, `abl-tokext` (20M tokens each), and
+# `abl-base-s2` (abl-base with another seed, to measure training noise; DECISIONS.md #64).
 # Run `abl-base` before the other ablations: they are compared with it.
 
 # %%

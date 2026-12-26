@@ -273,4 +273,7 @@ The whole notebook step in one function, kept in the repo so fixes reach Kaggle 
 re-importing the notebook. Every step checks whether its output already exists first.
 `build_mixes` is the CPU part (notebook 04a): it builds every run's mix and caches it on the Hub,
 so GPU sessions only train.
+A run may set `seed` (LoRA initialisation and data order; default 1234). The mix does not depend
+on it, so `abl-base-s2` trains on exactly the blocks of `abl-base` and their gap measures training
+noise, which the paired CIs do not cover (DECISIONS.md #64).
 
