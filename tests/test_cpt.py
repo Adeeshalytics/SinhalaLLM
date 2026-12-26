@@ -465,6 +465,13 @@ def test_cpt_run_configs():
     c = cpt_config(runs["runs"]["main"], "b", ["x"])
     assert c.base_model == "b" and c.max_tokens == 100_000_000 and c.fp32_modules == ["x"]
     assert tokenizer_name("b", []) == "b" and tokenizer_name("b", ["අ"]) != tokenizer_name("b", ["ආ"])
+    # seed: default 1234 unless the run sets it; a seed-only repeat trains on the same mix (DECISIONS #64)
+    base, s2 = runs["runs"]["abl-base"], runs["runs"]["abl-base-s2"]
+    assert cpt_config(base, "b").seed == 1234 and cpt_config(s2, "b").seed not in (1234, None)
+    assert mix_config(s2).mix_id("t") == mix_config(base).mix_id("t")
+    same = lambda r: {k: v for k, v in r.items() if k not in ("seed", "compare_to")}  # noqa: E731
+    assert same(s2) == same(base)
+    assert s2["compare_to"] == "abl-base"
 
 
 @pytest.mark.torch

@@ -19,3 +19,19 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 - SinhalaGPT: use both Kaggle T4s with DDP (about 1.8x throughput); currently one GPU.
 - SinhalaGPT: KV cache in `generate` for faster sampling (only matters for the app).
 - SinhalaGPT scaling sweep (tiny/small/base at equal GPU time) to show the data/compute trade-off.
+
+## From the external review (2026-12-26)
+
+- CPU contamination audit: count train-split documents (SinhalaGPT trained on all of them, with no
+  eval-text filter) and romanized/mixed mix documents (DECISIONS #64d) that share a 50-character
+  window with a test paragraph; rescore every model on the clean subset from the stored per-text NLL.
+- Out-of-domain Sinhala test sets: FLORES+ devtest `sin_Sinh` and Belebele `sin_Sinh` passages (the
+  same passages as `sin_Latn`, so the script gap is measured on identical content). About 1–2 GPU
+  hours to score every model.
+- Run two ablations at once, one per T4 (separate `CUDA_VISIBLE_DEVICES` and working folders), once
+  it is confirmed that Kaggle charges quota by session time.
+- Move the eval-text check before romanization in `cpt_data.build_mix` for any new mix.
+- Real Singlish test set: check the IndoNLP 2025 Romanized-Sinhala shared-task data (Hub page,
+  licence) before using it; test only.
+- Phase 6: score multiple-choice answers by log-likelihood and show the chance line.
+- Report tokens per byte next to BPB in the Phase 4 write-up.

@@ -318,3 +318,34 @@ Each entry: date, decision, reason. Newest at the bottom.
     (c) BPB measures how well the model predicts text, not whether it answers questions; accuracy
     benchmarks come in Phase 6. Validation BPB had nearly flattened by the end (Sinhala 0.5027 at
     step 3,000, 0.5024 at 3,052, with the learning rate at its floor).
+
+## Phase 4 ablation rules (written after the abl-base result, before any other ablation has run)
+
+64. **How an ablation result is read, and a second abl-base seed.** Prompted by an external review
+    (2026-12-26). `abl-base` has finished (`research/results/phase4/abl-base/`); no other ablation
+    has started.
+    (a) **Training noise.** Every run so far used seed 1234 (LoRA initialisation and data order), so
+    the paired CIs cover only which test texts were drawn, not run-to-run variation. Runs now take an
+    optional `seed` (default 1234). `abl-base-s2` repeats `abl-base` with seed 2026 on the same mix
+    (the mix does not depend on the seed, so the blocks are identical). Its difference from
+    `abl-base` on each test set, |Δ_seed|, is our estimate of training noise. It is a single pair,
+    and it measures noise from initialisation and order only, not from which documents are sampled.
+    (b) **Rule.** An ablation's effect on a test set (Δ against `abl-base`) counts only if its 95%
+    CI excludes zero **and** |Δ| > |Δ_seed| on that set. Otherwise it is reported as "no effect
+    detectable at 20M tokens". Claims rest on the real-text sets (sinhala, romanized_belebele,
+    english); the synthetic sets are reported but never carry a claim alone, because our romanizer
+    made both them and the Romanized training text.
+    (c) **abl-tokext caveats.** Budgets count tokens of each run's own tokenizer. The extended
+    tokenizer needs about 20% fewer tokens for Sinhala (#55), so for the same compute it sees more
+    Sinhala text: the comparison is compute-matched, not text-matched. Its 8,000 new embedding rows
+    start from means and train on about 15M Sinhala tokens, so a null result may mean "too little
+    training for the new rows", not "the tokenizer does not help". Tokens per byte are reported next
+    to BPB for this run.
+    (d) **Known leak, measured but not fixed mid-ablation.** In `cpt_data.build_mix` the eval-text
+    check runs after romanization for the romanized and mixed streams, so a train document that
+    shares text with an eval paragraph can enter those streams in transliterated form (with noise
+    seeds that differ from the eval sets'). Fixing it now would change the remaining ablations'
+    mixes relative to `abl-base`, so all Phase 4 mixes keep the current code. The affected documents
+    will be counted on CPU and reported; any later mix checks the Sinhala text before romanizing.
+    (e) The ablations are evidence about direction and size at 20M tokens, as #54 says; with one
+    noise pair they cannot rank small differences.

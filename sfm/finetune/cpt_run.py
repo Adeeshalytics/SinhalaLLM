@@ -56,7 +56,14 @@ def mix_config(run: dict, total_tokens: int | None = None) -> MixConfig:
 
 
 def cpt_config(run: dict, base_model: str, fp32_modules: list[str] | None = None) -> CPTConfig:
-    return CPTConfig(base_model=base_model, max_tokens=run["max_tokens"], fp32_modules=list(fp32_modules or []))
+    """Training settings of a run. `seed` (LoRA init and data order) is optional; the mix does not
+    depend on it, so runs that differ only in seed train on the same blocks (DECISIONS.md #64)."""
+    return CPTConfig(
+        base_model=base_model,
+        max_tokens=run["max_tokens"],
+        fp32_modules=list(fp32_modules or []),
+        seed=run.get("seed", CPTConfig.seed),
+    )
 
 
 def _summary(rep: dict, base: str, mods: list[str]) -> dict:

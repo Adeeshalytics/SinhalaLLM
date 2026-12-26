@@ -121,8 +121,8 @@ after 10 steps and every 100 steps.
    from the checkpoint in `pavithadeesha/sfm-cpt-main`.
 4. Done when the last cell shows the comparison table. Paste the output to Claude.
 5. Then the ablations, one session each, in this order: set `RUN = "abl-base"`, Save & Run All;
-   then `abl-ro0`, `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`, `abl-tokext`. Changing `RUN` is the
-   only edit.
+   then `abl-ro0`, `abl-ro10`, `abl-ro20`, `abl-en0`, `abl-en5`, `abl-tokext` and `abl-base-s2`
+   (the same as abl-base with another seed; any time after abl-base). Changing `RUN` is the only edit.
 6. If the stability check fails for both models, the notebook stops with
    `no base model passed the stability check`. Paste the output to Claude; do not retry.
 
@@ -132,7 +132,7 @@ make venv
 make install-dev
 make check
 ```
-`make` comes from Chocolatey (already installed). Local Python is 3.12; CI uses 3.11.
+`make` comes from Chocolatey (already installed). Local Python is 3.12; CI tests 3.11 and 3.13; Kaggle runs 3.13.
 
 ## Troubleshooting
 | Symptom | Fix |
