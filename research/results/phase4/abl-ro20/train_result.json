@@ -1,0 +1,13 @@
+{
+ "finished": true,
+ "step": 611,
+ "start_step": 0,
+ "max_steps": 611,
+ "tokens": 20021248,
+ "tokens_per_step": 32768,
+ "skipped_steps": [],
+ "seconds": 14845,
+ "tokens_per_second": 1348.6,
+ "new_token_ids": 0,
+ "final_dir": "/tmp/sfm/cpt/abl-ro20/final"
+}
