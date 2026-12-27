@@ -357,6 +357,7 @@ def _callback_class():
                     repo_type="model",
                     message=f"checkpoint step {state.global_step}",
                     delete_patterns=["*"],
+                    squash=True,
                 )
                 print(f"[cpt] checkpoint step {state.global_step} pushed to {self.push_to}")
 
@@ -515,7 +516,7 @@ def train_cpt(
         if push_to:
             from sfm.hub import push_folder
 
-            push_folder(final, push_to, "", repo_type="model", message="final adapter")
+            push_folder(final, push_to, "", repo_type="model", message="final adapter", squash=True)
         result["final_dir"] = str(final)
     (out / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     return result

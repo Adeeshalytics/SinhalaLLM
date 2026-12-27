@@ -152,4 +152,5 @@ make check
 | `git clone` fails | Internet must be On; repo must be public; check `REPO_URL`. |
 | `401`/`403` from the Hub | Token is read-only or gated access not granted; see step 1. |
 | No GPU in `nvidia-smi` | Session options → Accelerator → GPU; phone must be verified. |
+| `Private storage limit reached` from the Hub | Paste the output to Claude: old checkpoint history fills the storage; Claude squashes it (DECISIONS #68), then run the notebook again and it resumes. |
 | Out of GPU quota | Wait for the weekly reset, or use Colab (same notebook; add secrets in Colab's key icon). |

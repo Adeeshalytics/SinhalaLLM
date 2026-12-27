@@ -48,6 +48,9 @@ each cleaning rule removes exactly the documents it should.
 - `Deadline` / `Every`: Kaggle kills sessions at 12 h and quota is weekly. Training loops ask
   `deadline.should_stop()` and checkpoint on `Every(30)`, then push to the Hub, so any session
   can die without losing more than ~30 minutes.
+  CPT checkpoint and final-adapter pushes use `push_folder(..., squash=True)`: after the upload
+  the repo's history is squashed into one commit, so replaced checkpoints stop counting against
+  the account's private Hub storage (DECISIONS #68).
 - `set_seed`, `device_report`: reproducibility and logging.
 
 ### Notebooks
