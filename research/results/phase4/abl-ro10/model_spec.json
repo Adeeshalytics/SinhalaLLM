@@ -1,0 +1,13 @@
+{
+ "models": [
+  {
+   "name": "cpt-abl-ro10",
+   "repo_id": "google/gemma-3-1b-pt",
+   "dtype": "float32",
+   "adapter": "/tmp/sfm/cpt/abl-ro10/final",
+   "adapter_repo": "pavithadeesha/sfm-cpt-abl-ro10",
+   "role": "cpt",
+   "run": "abl-ro10"
+  }
+ ]
+}

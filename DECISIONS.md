@@ -403,3 +403,17 @@ Each entry: date, decision, reason. Newest at the bottom.
     named first in the write-up. The test sets themselves stay frozen: replacing them now would break
     comparability with every result so far. This rule is written after seeing (c); it changes no
     conclusion.
+
+## Phase 4: training noise and two runs at once (measured)
+
+67. **Training noise is small; two runs at once work at full speed per run.**
+    (a) `abl-base-s2` (seed 2026, same mix) against `abl-base`
+    (`research/results/phase4/abl-base-s2/comparison.md`): |Δ_seed| = 0.0007 BPB on sinhala, 0.0008
+    on romanized_synth, 0.0012 on mixed_synth, 0.0007 on english and 0.0003 on romanized_belebele
+    (all 0.1% or less). These are the thresholds of #64b. Three of the five seed differences have
+    CIs that exclude zero, which shows why #64b asks for both conditions: the paired CI alone
+    treats a 0.1% seed difference as significant.
+    (b) The quota check of #65 came out as session-time billing: 10 h 09 m of the weekly 30 h were
+    used after three sessions totalling 10 h 07 m (main's last session, abl-base, abl-ro0). The
+    first pair (`abl-base-s2` + `abl-ro10`) then trained at 1,279 tokens/s per run, within the
+    1,190–1,350 range of single runs, in one 274-minute session: about twice the throughput.
