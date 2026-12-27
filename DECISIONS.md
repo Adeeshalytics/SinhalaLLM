@@ -427,3 +427,6 @@ Each entry: date, decision, reason. Newest at the bottom.
     `super_squash_history` after the upload, so a run repo keeps only its current files.
     Squashing deletes the old checkpoints for good; only the latest one is needed to resume,
     and only the final adapter for evaluation.
+    The 9 existing checkpoint repos were squashed by hand on 2026-12-28 (each kept its current
+    files; abl-tokext its step-367 checkpoint). The Hub's storage-limits page says the quota
+    reflects a squash within 36 hours; right after it, the usage still read 99.33 GB.
