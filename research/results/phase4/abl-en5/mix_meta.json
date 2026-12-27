@@ -1,0 +1,58 @@
+{
+ "config": {
+  "total_tokens": 20000000,
+  "romanized_share": 0.15,
+  "english_share": 0.05,
+  "block_size": 1024,
+  "seed": 1234
+ },
+ "targets": {
+  "sinhala": 16000000,
+  "romanized": 1500000,
+  "mixed": 1500000,
+  "english": 1000000
+ },
+ "tokens": {
+  "sinhala": 16000755,
+  "romanized": 1501339,
+  "mixed": 1500145,
+  "english": 1000062
+ },
+ "share": {
+  "sinhala": 0.7999,
+  "romanized": 0.0751,
+  "mixed": 0.075,
+  "english": 0.05
+ },
+ "short": {},
+ "docs": {
+  "sinhala": 13822,
+  "romanized": 1383,
+  "mixed": 1432,
+  "english": 971
+ },
+ "bytes": {
+  "sinhala": 85381750,
+  "romanized": 4449032,
+  "mixed": 5819055,
+  "english": 4656584
+ },
+ "corpus_docs_read": 1131399,
+ "keep_prob": 0.021688806446768023,
+ "docs_kept": 24532,
+ "docs_used": 16808,
+ "sampling": "hash-order-v2",
+ "removed": {
+  "decontam": 173,
+  "empty": 0
+ },
+ "blocks": 19531,
+ "blocks_by_stream": {
+  "sinhala": 15625,
+  "romanized": 1466,
+  "mixed": 1464,
+  "english": 976
+ },
+ "block_size": 1024,
+ "tokenizer": "google/gemma-3-1b-pt"
+}

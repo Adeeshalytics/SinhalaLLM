@@ -417,3 +417,13 @@ Each entry: date, decision, reason. Newest at the bottom.
     used after three sessions totalling 10 h 07 m (main's last session, abl-base, abl-ro0). The
     first pair (`abl-base-s2` + `abl-ro10`) then trained at 1,279 tokens/s per run, within the
     1,190–1,350 range of single runs, in one 274-minute session: about twice the throughput.
+
+68. **Checkpoint pushes squash the repo history.** abl-tokext stopped at step ~428 with
+    `Private storage limit reached` from the Hub. Each checkpoint push replaces the files but
+    keeps the old ones in the git history, so the account's private storage had reached 99.3 GB:
+    `sfm-cpt-main` alone held 36.6 GB over 60 commits for 0.87 GB of current files, and each
+    ablation repo about 5–6 GB. abl-tokext checkpoints are 3.3 GB each, because PEFT saves the
+    whole resized embedding matrix. CPT checkpoint and final-adapter pushes now call
+    `super_squash_history` after the upload, so a run repo keeps only its current files.
+    Squashing deletes the old checkpoints for good; only the latest one is needed to resume,
+    and only the final adapter for evaluation.

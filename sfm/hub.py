@@ -15,8 +15,14 @@ def push_folder(
     message: str = "update",
     allow_patterns: list[str] | None = None,
     delete_patterns: list[str] | None = None,
+    squash: bool = False,
 ) -> str:
-    """Upload a folder; delete_patterns removes matching remote files (relative to path_in_repo) in the same commit."""
+    """Upload a folder; delete_patterns removes matching remote files (relative to path_in_repo) in the same commit.
+
+    squash=True then squashes the repo's history into one commit, so files replaced by this upload stop counting
+    against the account's private storage (old checkpoints otherwise stay in the history: DECISIONS.md #68).
+    A failed squash only prints a warning: the upload itself has succeeded.
+    """
     from huggingface_hub import HfApi
 
     api = HfApi(token=token)
@@ -30,6 +36,11 @@ def push_folder(
         allow_patterns=allow_patterns,
         delete_patterns=delete_patterns,
     )
+    if squash:
+        try:
+            api.super_squash_history(repo_id, repo_type=repo_type, commit_message=message)
+        except Exception as e:  # noqa: BLE001 (storage clean-up must never stop a training run)
+            print(f"[hub] WARNING: could not squash the history of {repo_id}: {e}")
     return f"https://huggingface.co/{'datasets/' if repo_type == 'dataset' else ''}{repo_id}"
 
 
