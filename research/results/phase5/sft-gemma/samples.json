@@ -1,0 +1,171 @@
+{
+ "generation": {
+  "do_sample": false,
+  "max_new_tokens": 256,
+  "batch_size": 1
+ },
+ "prompts": [
+  {
+   "kind": "sinhala",
+   "prompt": "ශ්‍රී ලංකාවේ අගනුවර කුමක්ද?"
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "ශ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න."
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "පරිගණකයක් යනු කුමක්දැයි සරලව පැහැදිලි කරන්න."
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "හොඳ නින්දක් ලබා ගැනීමට උපදෙස් තුනක් දෙන්න."
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "ගුරුවරයෙකුට ස්තුති කරමින් කෙටි ලිපියක් ලියන්න."
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "පිරිසිදු ජලය පානය කිරීම වැදගත් වන්නේ ඇයි?"
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "පොල් ගසින් ලැබෙන ප්‍රයෝජන මොනවාද?"
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "මිතුරෙකුගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න."
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "සඳ මත මුලින්ම පා තැබූ පුද්ගලයා කවුද?"
+  },
+  {
+   "kind": "sinhala",
+   "prompt": "15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?"
+  },
+  {
+   "kind": "romanized",
+   "prompt": "lankawe hodama muhudu werala monawada?"
+  },
+  {
+   "kind": "romanized",
+   "prompt": "kiribath hadanne kohomada?"
+  },
+  {
+   "kind": "romanized",
+   "prompt": "vibhagayata hodata padam karanne kohomada?"
+  },
+  {
+   "kind": "romanized",
+   "prompt": "colombo idan mahanuwarata yanna hodama widiya mokakda?"
+  },
+  {
+   "kind": "romanized",
+   "prompt": "mata ada hari mahansiyi. mokada karanna ona?"
+  },
+  {
+   "kind": "romanized",
+   "prompt": "ingrisi bhashawa igena ganna tips tikak denna."
+  },
+  {
+   "kind": "mixed",
+   "prompt": "මගේ phone එක හරිම slow. මොකද කරන්න ඕනේ?"
+  },
+  {
+   "kind": "mixed",
+   "prompt": "job interview එකකට ලෑස්ති වෙන්නේ කොහොමද?"
+  },
+  {
+   "kind": "mixed",
+   "prompt": "online class එකකදී අවධානය තියාගන්න tips දෙන්න."
+  },
+  {
+   "kind": "mixed",
+   "prompt": "මට Python programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?"
+  },
+  {
+   "kind": "mixed",
+   "prompt": "meeting eka cancel una kiyala boss ta podi email ekak liyanna."
+  },
+  {
+   "kind": "english",
+   "prompt": "What is the capital of Sri Lanka?"
+  },
+  {
+   "kind": "english",
+   "prompt": "Explain photosynthesis in two sentences."
+  },
+  {
+   "kind": "english",
+   "prompt": "Give three tips for staying healthy."
+  },
+  {
+   "kind": "english",
+   "prompt": "Translate into Sinhala: \"Thank you very much for your help.\""
+  },
+  {
+   "kind": "english",
+   "prompt": "Translate into English: \"මම හෙට පාසල් යනවා.\""
+  }
+ ],
+ "answers": {
+  "gemma-3-1b-pt": [
+   "����������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������",
+   "ಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න.\nಶ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග",
+   "এক modello (model) යනු යම් cosa (thing) එකක් (object) එකක් (thing) එකක් (object) එකක් (thing) එකක් (object) එකක් (thing) එකක් (object) එකක් (thing) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (object) එකක් (",
+   "१. �������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������",
+   "ගුරුවරයෙකුට ස්තුති කරමින් කෙටි ලිපියක් ලියන්න.\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}\n${user}\n${model}",
+   "පිරිසිදු ජලය පානය කිරීම වැදගත් වන්නේ ඇයි?\n�����������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������",
+   "පොල් ගසින් ලැබෙන ප්‍රයෝජන මොනවාද?\n१२\n११\n१०\n९\n८\n७\n६\n५\n४\n३\n२\n१\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0",
+   "१.\n२.\n३.\n४.\n५.\n६.\n७.\n८.\n९.\n१०.\n११.\n१२.\n१३.\n१४.\n१५.\n१६.\n१७.\n१८.\n१९.\n२०.\n२१.\n२२.\n२३.\n२४.\n२५.\n२६.\n२७.\n२८.\n२९.\n३०.\n३१.\n३२.\n३३.\n३४.\n३५.\n३६.\n३७.\n३८.\n३९.\n४०.\n४१.\n४२.\n४३.\n४४.\n४५.\n४६.\n४७.\n४८.\n४९.\n५०.\n५१.\n५२.\n५३.\n५४.\n५५.\n५६.\n५७.\n५८.\n५९.\n६०.\n६१.\n६२.\n६३.\n६४.\n६५.\n६६.\n६७.\n६",
+   "ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳಾದ ಎರಡು ಬದಿಗಳ",
+   "15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?\n15 සහ",
+   "lankawe hodama muhudu werala monawada? ಎಂದ\nങ്ങള\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१\n१",
+   "११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११११",
+   "१२.\n१३.\n१४.\n१५.\n१६.\n१७.\n१८.\n१९.\n२०.\n२१.\n२२.\n२३.\n२४.\n२५.\n२६.\n२७.\n२८.\n२९.\n३०.\n३१.\n३२.\n३३.\n३४.\n३५.\n३६.\n३७.\n३८.\n३९.\n४०.\n४१.\n४२.\n४३.\n४४.\n४५.\n४६.\n४७.\n४८.\n४९.\n५०.\n५१.\n५२.\n५३.\n५४.\n५५.\n५६.\n५७.\n५८.\n५९.\n६०.\n६१.\n६२.\n६३.\n६४.\n६५.\n६६.\n६७.\n६८.\n६९.\n७०.\n७१.\n७२.\n७३.\n७४.\n७५.\n७",
+   "colombo idan mahanuwarata yanna hodama widiya mokakda?亿元\nങ്ങള\n१२\n१३\n१४\n१५\n१६\n१७\n१८\n१९\n२०\n२१\n२२\n२३\n२४\n२५\n२६\n२७\n२८\n२९\n३०\n३१\n३२\n३३\n३४\n३५\n३६\n३७\n३८\n३९\n४०\n४१\n४२\n४३\n४४\n४५\n४६\n४७\n४८\n४९\n५०\n५१\n५२\n५३\n५४\n५५\n५६\n५७\n५८\n५९\n६०\n६१\n६२\n६३\n६४\n६५\n६६\n६७\n६८\n६९\n७०\n७१\n७२\n७३\n७४\n७५\n७६\n७७\n७८\n७९\n८०\n८१\n८२\n८३\n८४\n८५\n८६\n८७\n८८\n८९\n९०",
+   "salam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,\nsalam,",
+   "ingrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhashawa igena ganna tips tikak denna.ങ്ങള\nilihan\ningrisi bhash",
+   "මගේ phone එක හරිම slow. මොකද කරන්න ඕනේ?\nമൂന്നാം\nমোর ফোন slow.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪.\n৪",
+   "আপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের মডেল?\nத்திീ\nআপনি কি আপনার নিজের",
+   "online class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.\nഅതി\nonline class එකකදී අවධානය තියාගන්න tips දෙන්න.",
+   "Python programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?\nങ്ങളuser\nPython programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පට",
+   "meeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel una kiyala boss ta podi email ekak liyanna. Daytona\nmeeting eka cancel",
+   "What is the capital of Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital de Sri Lanka?\nCuál es la capital",
+   "Explain the process of photosynthesis in two sentences.\nউত্তর\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into oxygen and energy-rich sugars.\nPhotosynthesis is the process by which plants and other organisms use sunlight to convert water and carbon dioxide into",
+   "What is the difference between a model and a modeler?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের\nWhat is the difference between a second and a second?\n সেকেন্ডের",
+   "Translate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${model}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${model}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${model}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${model}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${model}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${model}\nTranslate into Sinhala: \"Thank you very much for your help.\"\n${user}\nTranslate into Sinhala: \"Thank you very",
+   "Translate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙට පාසල් යනවා.\"\nंती\nTranslate into English: \"මම හෙ"
+  ],
+  "sft-gemma": [
+   "ශ්‍රී ලංකාවේ අගනුවර වන්නේ කොළඹයයි.",
+   "ශ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් පහත දැක්වේ.\n\n1. කිරිපිට\n2. කිරිපිට\n3. කිරිපිට\n4. කිරිපිට\n5. කිරිපිට\n6. කිරිපිට\n7. කිරිපිට\n8. කිරිපිට\n9. කිරිපිට\n10. කිරිපිට\n11. කිරිපිට\n12. කිරිපිට\n13. කිරිපිට\n14. කිරිපිට\n15. කිරිපිට\n16. කිරිපිට\n17. කිරිපිට\n18. කිරිපිට\n19. කිරිපිට\n20. කිරිපිට\n21. කිරිපිට\n22. කිරිපිට\n23. කිරිපිට\n24. කිරිපිට\n25. කිරිපිට\n26. කිරිපිට\n27. කිරිපිට\n28. කිරිපිට\n29. කිරිපිට\n30. කිරිපිට",
+   "පරිගණකයක් යනු යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උපකරණයකි. එය යන්ත්‍රයක් හෝ උප",
+   "හොඳ නින්දක් ලබා ගැනීමට උපදෙස් තුනක් පහත දැක්වේ.\n\n1. නින්දක් ලබා ගැනීමට පෙර, ඔබගේ සිතුවම සහ සිතුවම ගැන සිතන්න. ඔබගේ සිතුවම සහ සිතුවම ගැන සිතීම, ඔබගේ සිතුවම ගැන සිතීම සහ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම ගැන සිතීමෙන් ඔබගේ සිතුවම",
+   "ගුරුවරයෙකුට ස්තුති කරමින් කෙටි ලිපියක් පහත දැක්වේ.\n\nගුරුවරයෙකුට ස්තුති කරමින්, ඔබගේ අභිප්‍රාය සහ උනන්දුව ගැන සතුටු වෙමි. ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍රාය සහ උනන්දුව මගින් ඔබගේ අභිප්‍ර",
+   "පිරිසිදු ජලය පානය කිරීම වැදගත් වන්නේ එය අපගේ සෞඛ්‍යය සඳහා ප්‍රධාන කාර්යභාරයක් ඉටු කරන බැවිනි. ජලය අපගේ සෞඛ්‍යය සඳහා ප්‍රධාන කාර්යභාරයක් ඉටු කරයි. එය අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා දෙන අතර, අපගේ සෛලවලට අවශ්‍ය පීඩනයක් ලබා",
+   "පොල් ගසින් ලැබෙන ප්‍රයෝජන පහත දැක්වේ.\n1. පොල් ගසින් ලැබෙන අම්ල සහ අම්ලවලින් ලබා ගන්නා අම්ල මද, පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද\n2. පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද\n3. පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද\n4. පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද\n5. පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද පොල් ගසින් ලබා ගන්නා අම්ල මද\n6.",
+   "මිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න.\n\nමිනිසුන්ගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ල",
+   "සඳ මත මුලින්ම පා තැබූ පුද්ගලයා වන්නේ චීන ජාතික චුන් යං යං යි.",
+   "15 සහ 27 එකතු කළ විට ලැබෙන්නේ 32 වේ.",
+   "lankawe hodama muhudu werala monawada:\n1. waththaa: waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (waththa) welaa waththaa (wath",
+   "kiribath hadanne kohomada:\n1. 1942: 1942 dii kiribath hadanne kohomada, 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 dii 10 dii 1942 di",
+   "Vibhagayata hodata padam karanne kohomada, ehi prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha prathipathika saha",
+   "colombo idan mahanuwarata yanna hodama widiya wachanayak aethi, \"kiri\" yanu wachanayak aethi.",
+   "mata ada hari mahansiy. mokada karanna onna:\n1. 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "ingrisi bhashawa igena ganna tips tikak thisa.\n\n1. Thunaya: Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thunaya, thunaya. Thunaya, thun",
+   "ඔබගේ phone එක හරිම slow බවට පත්ව ඇති බවට ඔබ දැන සිටින්නේද? ඔබගේ phone එකට අවශ්‍ය පරිදි වැඩ කිරීම සඳහා ඔබ කළ හැකි දෙයක් නම්, ඔබගේ phone එකට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට අවශ්‍ය පරිදි වැඩ කිරීමට",
+   "ඔබේ රැකියාවට සම්බන්ධ වීමට ඔබගේ රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා කිරීමට අවස්ථාව ලබා දීම. රැකියාවට සම්බන්ධ වීමට අවශ්‍ය පුද්ගලයින්ට ඔබගේ රැකියාව ගැන කතා",
+   "online class එකකදී අවධානය තියාගන්න tip එකක් පහත දැක්වේ.\n1. online class එකකදී ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n2. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n3. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n4. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n5. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n6. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n7. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n8. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n9. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන කාර්යභාරය ගැන සිතන්න.\n10. ඔබගේ ව්‍යාපෘතියේ ප්‍රධාන",
+   "Python programming ඉගෙන ගන්න ඕනෙ ඉංග්‍රීසි භාෂාවෙන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්. ඉංග්‍රීසි භාෂාවෙන් ඉගෙන ගන්න පුලුවන්",
+   "meeting eka cancel una kiyala boss ta podi email ekak liyanna.\n\n\"Hi,\n\nI'm sorry to inform you that I won't be able to attend the meeting on [date]. I'll be traveling to [city] for a business trip. I'll be back on [date].\n\nPlease let me know if you need anything else.\n\nThank you,\n\n[Your Name]\"",
+   "Colombo is the capital of Sri Lanka. It is also the largest city in the country. It is located on the southern coast of the island. The city is known for its colonial architecture, vibrant markets, and cultural diversity.",
+   "Photosynthesis is the process by which plants and other organisms use sunlight to convert carbon dioxide and water into oxygen and energy-rich carbohydrates. It is a crucial process for life on Earth, providing the energy necessary for all life on land and in the ocean.\n\nThe main steps in photosynthesis are:\n\n1. Light-Dependent Reactions: These reactions take place in the thylakoid membranes of chloroplasts. They involve the absorption of light energy by chlorophyll molecules and the generation of ATP and NADPH.\n\n2. Light-Independent Reactions: These reactions take place in the stroma of the chloroplasts. They involve the conversion of carbon dioxide and water into glucose and oxygen.\n\nThe overall process of photosynthesis is a series of reactions that occur in the presence of sunlight and chlorophyll. It is a complex process that requires a variety of molecules and enzymes to function properly.",
+   "Give three tips for staying healthy.\n1. Eat a balanced diet.\n2. Get enough sleep.\n3. Exercise regularly.",
+   "Thank you very much for your help.",
+   "\"I will go to school tomorrow.\""
+  ]
+ }
+}

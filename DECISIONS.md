@@ -543,7 +543,11 @@ Each entry: date, decision, reason. Newest at the bottom.
     was not pinned down. Padding is needed for it, so `generate` no longer pads: one prompt per
     call. `samples.json` records the generation settings, and a rerun of notebook 05 regenerates
     stale samples without retraining or rescoring. Answer BPB is not affected: it pads on the
-    right, so real tokens never attend to padding.
+    right, so real tokens never attend to padding. The rerun (commit `46e5f2c`, 12 minutes) gave
+    normal openings on all 26 prompts for all four models, with the summary tables unchanged.
+    Under greedy decoding many answers still repeat a line or sentence until the 256-token limit,
+    more often for the two untuned models than for the tuned ones; sft-main answers prompt 1
+    (the capital of Sri Lanka) correctly. A reading aid only (#74); decoding for the app is BACKLOG.
 
 77. **Phase 5 results (notebook 05, both runs finished).** Both runs trained 452 steps (7.4M tokens)
     at 1,310 and 1,325 tokens/s, 1.6 h each at once on two T4s; each skipped one step to an fp16

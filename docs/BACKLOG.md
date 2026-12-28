@@ -41,3 +41,5 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
   classifier, measured against human-written Aya only.
 - Multi-turn chat data; the Phase 5 data is single-turn.
 - Attention masks that stop packed examples from seeing each other (block-diagonal masks).
+- Decoding for the app: greedy answers often repeat a line to the token limit (DECISIONS #76);
+  try a repetition penalty or sampling, and count repeats in the report.
