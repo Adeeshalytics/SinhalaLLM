@@ -1,0 +1,32 @@
+{
+  "_comment": "Phase 5 runs, written before any Phase 5 GPU run (DECISIONS.md #71-#74). Both runs train a new LoRA adapter on the same instruction data; sft-main starts from Gemma-3-1B with the Phase 4 main adapter merged in, sft-gemma from plain Gemma-3-1B, so their held-out answer BPB measures what continued pretraining adds after instruction tuning.",
+  "base_model": "google/gemma-3-1b-pt",
+  "base_name": "gemma-3-1b-pt",
+  "cpt_adapter": "sfm-cpt-main",
+  "merged_base_repo": "sfm-gemma3-1b-si",
+  "chat_repo": "sfm-gemma3-1b-si-it",
+  "gguf_repo": "sfm-gemma3-1b-si-it-GGUF",
+  "data": {
+    "aya_repo": "CohereLabs/aya_dataset",
+    "aya_revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+    "aya_files": ["data/train-00000-of-00001.parquet", "data/test-00000-of-00001.parquet"],
+    "heldout_sinhala": 500,
+    "max_per_prompt": 3,
+    "romanized_share": 0.15,
+    "mixed_share": 0.10,
+    "block_size": 1024,
+    "seed": 1234
+  },
+  "train": {
+    "epochs": 2,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lr": 1e-4,
+    "warmup_steps": 20,
+    "grad_accum": 16
+  },
+  "runs": {
+    "sft-main": {"start": "cpt-main"},
+    "sft-gemma": {"start": "base"}
+  }
+}

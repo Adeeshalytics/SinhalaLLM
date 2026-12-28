@@ -310,6 +310,65 @@ committed result files only: each run's `comparison.json`, `train_result.json` a
   sets), one series per panel, with the seed gap drawn as a grey band and each panel on its own
   y scale. `research/phase4.md` is the written report; it quotes only these tables.
 
+## Phase 5: instruction tuning, merge, GGUF (`sfm.finetune.sft*`, `sfm.export.gguf`)
+
+Instruction tuning (SFT) teaches a pretrained model to answer a prompt instead of continuing the
+text. It changes behaviour more than knowledge, so Phase 5 asks two questions: does the Sinhala
+continued pretraining still help once both models are tuned (sft-main vs sft-gemma), and does
+tuning cost the language modelling Phase 4 bought (test-set BPB before and after)?
+
+### `sfm.finetune.sft_data`: the instruction data
+- **Rows:** Aya's Sinhala and English (prompt, answer) pairs, written by people (DECISIONS #71).
+- **Clean, split, decontaminate:** drop empty rows and duplicate pairs, keep at most 3 answers per
+  identical prompt; hold out 500 Sinhala rows chosen by a hash of the *prompt*, so the answers to
+  one prompt never straddle train and test; Aya's English test split is the English held-out set
+  (training rows sharing one of its prompts are dropped); drop any row sharing a 50-character window
+  with a benchmark or an eval set.
+- **Script variants:** a hash of each Sinhala row decides whether it also gets a romanized copy
+  (15%) or a mixed-script copy (10%), so the tuned model sees Singlish prompts too. Every choice is
+  a hash, not a random draw, so a rebuild gives identical files.
+- **Format and labels:** `encode_example` builds `<bos><start_of_turn>user\n…<end_of_turn>\n<start_of_turn>model\n…<end_of_turn>\n`
+  from token ids, with labels −100 everywhere but the answer and its `<end_of_turn>`: the loss
+  teaches answering and stopping, not predicting the user's prompt.
+- **Packing:** examples are concatenated into fixed 1,024-token blocks (`blocks.npy` + `labels.npy`),
+  padding the tail; `cpt.BlockDataset` reads the labels when the file is there, so training is the
+  Phase 4 loop with no changes.
+
+### `sfm.finetune.sft`: training settings, merging, scoring
+- `sft_config` turns the "train" block of `configs/sft_runs.json` into a `CPTConfig` (LoRA r=16,
+  2 passes over the blocks, no in-training validation).
+- `merge_adapter` folds a LoRA adapter into its base model on the CPU in float32
+  (`merge_and_unload`), optionally adding the chat template; `merge_check` compares logits of the
+  merged model with base + adapter.
+- `answer_bpb` scores each held-out answer given its prompt, in length-sorted batches capped by
+  logit memory, and keeps per-answer NLL and bytes for paired bootstrap CIs.
+- `generate` gives greedy answers in the chat format, left-padded, stopping at `<end_of_turn>`.
+
+### `sfm.finetune.sft_run`: orchestration (notebooks 05a, 05)
+- `prepare` (CPU, notebook 05a): build or download the data (cached in `sfm-cpt-data/sft/<id>`,
+  the id a hash of the data settings, the Aya revision and the tokenizer) and build once the merged
+  CPT model `sfm-gemma3-1b-si`.
+- `run(name)`: train (resumable, pushed to `sfm-sft-<run>`), then answer BPB and samples for the
+  start model and the tuned one, test-set BPB against the start model (`cpt_report`), and for
+  sft-main the merged chat model `sfm-gemma3-1b-si-it`. `run_parallel` starts the two runs on the
+  two T4s as in Phase 4.
+- `report` pulls both runs' results and builds the comparison with `sft_report`.
+
+### `sfm.finetune.sft_report`: the comparison
+Four models on four held-out sets; paired comparisons for CPT after SFT (sft-main vs sft-gemma),
+SFT on each start model, and CPT before SFT; the test-set rows; a small-multiples bar chart
+(one held-out set per panel); `samples.md` with every model's answer to each fixed prompt.
+
+### `sfm.export.gguf`: llama.cpp export (notebook 05b, CPU)
+GGUF is llama.cpp's single-file model format; Q4_K_M (4-bit weights in blocks with per-block scales)
+runs a 1B model on a laptop CPU. The module clones llama.cpp at a pinned commit, checks that its
+converter registers `Gemma3ForCausalLM`, converts the float32 chat model to f16 and q8_0
+(`convert_hf_to_gguf.py`), builds `llama-quantize`, `llama-tokenize` and `llama-completion` with
+cmake, and quantizes f16 to Q4_K_M. Checks per file: token ids equal the Hugging Face tokenizer's on
+plain texts; the metadata has the special tokens at the right ids, adds `<bos>`, has the chat
+template and the model's vocabulary size; greedy answers to three prompts. Files are pushed only if
+every check passes. All commands go through a `runner` argument so the tests run without llama.cpp.
+
 ## Audit: test-set contamination (`sfm.eval.contamination`)
 
 Why: SinhalaGPT trained on the whole train split with no eval-text filter, and the CPT mixes checked

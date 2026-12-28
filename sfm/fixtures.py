@@ -231,6 +231,36 @@ def tiny_hf_tokenizer(texts: list[str], vocab_size: int = 400):
     )
 
 
+def instruction_rows(n_sinhala: int = 60, n_english: int = 12, seed: int = 0) -> list[dict]:
+    """Aya-like prompt/answer rows (synthetic Sinhala, fixture English) for Phase 5 tests.
+
+    Includes the cases the cleaner must handle: an exact duplicate pair, one prompt with many
+    answers, an empty answer and rows from Aya's English test split.
+    """
+    rng = random.Random(seed)
+    rows = []
+    for _ in range(n_sinhala):
+        rows.append(
+            {"prompt": sentence(rng) + "?", "answer": paragraph(rng, (1, 3)), "lang": "sinhala", "source": "aya-train"}
+        )
+    rows.append(dict(rows[0]))  # exact duplicate
+    repeated = sentence(rng)
+    rows += [{"prompt": repeated, "answer": sentence(rng), "lang": "sinhala", "source": "aya-train"} for _ in range(6)]
+    rows.append({"prompt": sentence(rng), "answer": "  ", "lang": "sinhala", "source": "aya-train"})
+    for i in range(n_english):
+        s = ENGLISH_SENTENCES[i % len(ENGLISH_SENTENCES)]
+        split = "aya-test" if i % 4 == 0 else "aya-train"
+        rows.append({"prompt": f"Question {i}: {s}", "answer": f"Answer {i}. {s}", "lang": "english", "source": split})
+    return rows
+
+
+def tiny_chat_tokenizer(texts: list[str], vocab_size: int = 400):
+    """tiny_hf_tokenizer plus Gemma's two chat-turn tokens as single special tokens."""
+    tok = tiny_hf_tokenizer(texts, vocab_size)
+    tok.add_special_tokens({"additional_special_tokens": ["<start_of_turn>", "<end_of_turn>"]})
+    return tok
+
+
 def tiny_gemma3(vocab_size: int, seed: int = 0, attn_implementation: str | None = None):
     """A randomly initialised 2-layer Gemma 3 text model (tied embeddings, like the real one)."""
     import torch
