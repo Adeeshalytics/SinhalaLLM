@@ -43,3 +43,5 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 - Attention masks that stop packed examples from seeing each other (block-diagonal masks).
 - Decoding for the app: greedy answers often repeat a line to the token limit (DECISIONS #76);
   try a repetition penalty or sampling, and count repeats in the report.
+- GGUF quality: answer BPB of each GGUF file with `llama-perplexity` on the held-out answers, to
+  measure what q8_0 and Q4_K_M cost (DECISIONS #78 compares three greedy answers only).
