@@ -35,9 +35,30 @@ A test paragraph is contaminated if any of its 50-character windows (normalised 
 | sinhalagpt-small | sinhala | 1000 | 688 | 0.5232 | 0.5473 | 0.4673 |
 | sinhalagpt-small | romanized_synth | 1000 | 688 | 3.1402 | 3.1687 | 3.0740 |
 | sinhalagpt-small | mixed_synth | 1000 | 688 | 2.2103 | 2.2333 | 2.1571 |
+| cpt-abl-base-s2 | sinhala | 1000 | 688 | 0.5964 | 0.6163 | 0.5502 |
+| cpt-abl-base-s2 | romanized_synth | 1000 | 688 | 1.9582 | 1.9987 | 1.8643 |
+| cpt-abl-base-s2 | mixed_synth | 1000 | 688 | 1.4207 | 1.4524 | 1.3476 |
 | cpt-abl-base | sinhala | 1000 | 688 | 0.5971 | 0.6170 | 0.5509 |
 | cpt-abl-base | romanized_synth | 1000 | 688 | 1.9573 | 1.9976 | 1.8641 |
 | cpt-abl-base | mixed_synth | 1000 | 688 | 1.4219 | 1.4537 | 1.3485 |
+| cpt-abl-en0 | sinhala | 1000 | 688 | 0.5900 | 0.6100 | 0.5437 |
+| cpt-abl-en0 | romanized_synth | 1000 | 688 | 1.9569 | 1.9969 | 1.8641 |
+| cpt-abl-en0 | mixed_synth | 1000 | 688 | 1.4183 | 1.4498 | 1.3455 |
+| cpt-abl-en5 | sinhala | 1000 | 688 | 0.5914 | 0.6113 | 0.5452 |
+| cpt-abl-en5 | romanized_synth | 1000 | 688 | 1.9570 | 1.9966 | 1.8650 |
+| cpt-abl-en5 | mixed_synth | 1000 | 688 | 1.4157 | 1.4476 | 1.3420 |
+| cpt-abl-ro0 | sinhala | 1000 | 688 | 0.5865 | 0.6063 | 0.5406 |
+| cpt-abl-ro0 | romanized_synth | 1000 | 688 | 3.0162 | 3.0253 | 2.9950 |
+| cpt-abl-ro0 | mixed_synth | 1000 | 688 | 2.1589 | 2.1738 | 2.1245 |
+| cpt-abl-ro10 | sinhala | 1000 | 688 | 0.5933 | 0.6132 | 0.5472 |
+| cpt-abl-ro10 | romanized_synth | 1000 | 688 | 2.0475 | 2.0847 | 1.9610 |
+| cpt-abl-ro10 | mixed_synth | 1000 | 688 | 1.4772 | 1.5070 | 1.4082 |
+| cpt-abl-ro20 | sinhala | 1000 | 688 | 0.6013 | 0.6212 | 0.5550 |
+| cpt-abl-ro20 | romanized_synth | 1000 | 688 | 1.8984 | 1.9395 | 1.8032 |
+| cpt-abl-ro20 | mixed_synth | 1000 | 688 | 1.3859 | 1.4180 | 1.3119 |
+| cpt-abl-tokext | sinhala | 1000 | 688 | 0.5845 | 0.6049 | 0.5374 |
+| cpt-abl-tokext | romanized_synth | 1000 | 688 | 1.9474 | 1.9869 | 1.8559 |
+| cpt-abl-tokext | mixed_synth | 1000 | 688 | 1.3840 | 1.4148 | 1.3128 |
 | cpt-main | sinhala | 1000 | 688 | 0.5191 | 0.5389 | 0.4731 |
 | cpt-main | romanized_synth | 1000 | 688 | 1.5784 | 1.6259 | 1.4681 |
 | cpt-main | mixed_synth | 1000 | 688 | 1.1565 | 1.1920 | 1.0746 |
@@ -80,3 +101,24 @@ Documents of the romanized and mixed streams whose Sinhala source shares a windo
 | sinllama | cpt-main | sinhala | 500 (341) | +0.0561 | [+0.0509, +0.0613] | +12.2% | +0.0559 | [+0.0497, +0.0624] | +11.8% |
 | sinllama | cpt-main | romanized_synth | 500 (341) | -1.6424 | [-1.6695, -1.6145] | -51.0% | -1.6113 | [-1.6459, -1.5789] | -50.0% |
 | sinllama | cpt-main | mixed_synth | 500 (341) | -0.9765 | [-0.9966, -0.9569] | -45.9% | -0.9591 | [-0.9833, -0.9355] | -44.8% |
+| cpt-abl-base | cpt-abl-base-s2 | sinhala | 1000 (688) | -0.0007 | [-0.0011, -0.0003] | -0.1% | -0.0007 | [-0.0012, -0.0002] | -0.1% |
+| cpt-abl-base | cpt-abl-base-s2 | romanized_synth | 1000 (688) | +0.0008 | [-0.0005, +0.0021] | +0.0% | +0.0011 | [-0.0004, +0.0026] | +0.1% |
+| cpt-abl-base | cpt-abl-base-s2 | mixed_synth | 1000 (688) | -0.0012 | [-0.0021, -0.0003] | -0.1% | -0.0013 | [-0.0024, -0.0003] | -0.1% |
+| cpt-abl-base | cpt-abl-ro0 | sinhala | 1000 (688) | -0.0106 | [-0.0110, -0.0101] | -1.8% | -0.0107 | [-0.0113, -0.0102] | -1.7% |
+| cpt-abl-base | cpt-abl-ro0 | romanized_synth | 1000 (688) | +1.0589 | [+1.0426, +1.0749] | +54.1% | +1.0278 | [+1.0069, +1.0479] | +51.4% |
+| cpt-abl-base | cpt-abl-ro0 | mixed_synth | 1000 (688) | +0.7370 | [+0.7262, +0.7482] | +51.8% | +0.7201 | [+0.7073, +0.7335] | +49.5% |
+| cpt-abl-base | cpt-abl-ro10 | sinhala | 1000 (688) | -0.0038 | [-0.0042, -0.0034] | -0.6% | -0.0038 | [-0.0044, -0.0034] | -0.6% |
+| cpt-abl-base | cpt-abl-ro10 | romanized_synth | 1000 (688) | +0.0901 | [+0.0879, +0.0923] | +4.6% | +0.0871 | [+0.0847, +0.0897] | +4.4% |
+| cpt-abl-base | cpt-abl-ro10 | mixed_synth | 1000 (688) | +0.0553 | [+0.0537, +0.0569] | +3.9% | +0.0533 | [+0.0515, +0.0552] | +3.7% |
+| cpt-abl-base | cpt-abl-ro20 | sinhala | 1000 (688) | +0.0042 | [+0.0037, +0.0046] | +0.7% | +0.0042 | [+0.0036, +0.0047] | +0.7% |
+| cpt-abl-base | cpt-abl-ro20 | romanized_synth | 1000 (688) | -0.0589 | [-0.0606, -0.0572] | -3.0% | -0.0581 | [-0.0601, -0.0563] | -2.9% |
+| cpt-abl-base | cpt-abl-ro20 | mixed_synth | 1000 (688) | -0.0360 | [-0.0372, -0.0347] | -2.5% | -0.0357 | [-0.0371, -0.0342] | -2.5% |
+| cpt-abl-base | cpt-abl-en0 | sinhala | 1000 (688) | -0.0071 | [-0.0075, -0.0066] | -1.2% | -0.0070 | [-0.0075, -0.0065] | -1.1% |
+| cpt-abl-base | cpt-abl-en0 | romanized_synth | 1000 (688) | -0.0005 | [-0.0021, +0.0011] | -0.0% | -0.0007 | [-0.0026, +0.0013] | -0.0% |
+| cpt-abl-base | cpt-abl-en0 | mixed_synth | 1000 (688) | -0.0036 | [-0.0046, -0.0025] | -0.2% | -0.0039 | [-0.0052, -0.0026] | -0.3% |
+| cpt-abl-base | cpt-abl-en5 | sinhala | 1000 (688) | -0.0057 | [-0.0062, -0.0053] | -1.0% | -0.0057 | [-0.0063, -0.0052] | -0.9% |
+| cpt-abl-base | cpt-abl-en5 | romanized_synth | 1000 (688) | -0.0004 | [-0.0020, +0.0011] | -0.0% | -0.0010 | [-0.0027, +0.0008] | -0.1% |
+| cpt-abl-base | cpt-abl-en5 | mixed_synth | 1000 (688) | -0.0062 | [-0.0073, -0.0051] | -0.4% | -0.0061 | [-0.0074, -0.0048] | -0.4% |
+| cpt-abl-base | cpt-abl-tokext | sinhala | 1000 (688) | -0.0126 | [-0.0141, -0.0111] | -2.1% | -0.0122 | [-0.0139, -0.0104] | -2.0% |
+| cpt-abl-base | cpt-abl-tokext | romanized_synth | 1000 (688) | -0.0100 | [-0.0117, -0.0081] | -0.5% | -0.0107 | [-0.0128, -0.0084] | -0.5% |
+| cpt-abl-base | cpt-abl-tokext | mixed_synth | 1000 (688) | -0.0379 | [-0.0400, -0.0360] | -2.7% | -0.0389 | [-0.0413, -0.0365] | -2.7% |

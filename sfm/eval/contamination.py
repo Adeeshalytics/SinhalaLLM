@@ -310,6 +310,8 @@ DEFAULT_PAIRS = [
     ("sinhalagpt-small", "cpt-main"),
     ("llama-3-8b", "cpt-main"),
     ("sinllama", "cpt-main"),
+] + [  # every Phase 4 ablation against abl-base, the comparison of DECISIONS.md #64
+    ("cpt-abl-base", f"cpt-abl-{x}") for x in ("base-s2", "ro0", "ro10", "ro20", "en0", "en5", "tokext")
 ]
 
 
