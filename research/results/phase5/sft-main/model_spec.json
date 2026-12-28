@@ -1,0 +1,12 @@
+{
+ "models": [
+  {
+   "name": "sft-main",
+   "repo_id": "pavithadeesha/sfm-gemma3-1b-si",
+   "dtype": "float32",
+   "adapter": "/tmp/sfm/sft/sft-main/final",
+   "adapter_repo": "pavithadeesha/sfm-sft-sft-main",
+   "role": "sft"
+  }
+ ]
+}

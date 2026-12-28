@@ -147,32 +147,33 @@ def answer_bpb(model, tokenizer, rows: list[dict], token_budget: int = 8192) -> 
     }
 
 
-def generate(model, tokenizer, prompts: list[str], max_new_tokens: int = 256, batch_size: int = 8) -> list[str]:
-    """Greedy answers to single-turn prompts in the chat format; stops at <end_of_turn> or <eos>."""
+GENERATION = {"do_sample": False, "max_new_tokens": 256, "batch_size": 1}  # recorded in samples.json
+
+
+def generate(model, tokenizer, prompts: list[str], max_new_tokens: int = 256) -> list[str]:
+    """Greedy answers to single-turn prompts in the chat format; stops at <end_of_turn> or <eos>.
+
+    One prompt per call, never padded: in the first Kaggle run the left-padded rows of a batch came out
+    garbled on the GPU (a junk first token on every model), while unpadded prompts were fine (DECISIONS.md #76).
+    """
     import torch
 
     ids = special_ids(tokenizer)
     stop = [ids["eot"], tokenizer.eos_token_id]
     device = next(model.parameters()).device
-    side = tokenizer.padding_side
-    tokenizer.padding_side = "left"
     outs = []
-    try:
-        for b in range(0, len(prompts), batch_size):
-            chunk = [chat_prompt(p) for p in prompts[b : b + batch_size]]
-            enc = tokenizer(chunk, return_tensors="pt", padding=True).to(device)  # adds <bos>
-            with torch.no_grad():
-                gen = model.generate(
-                    **enc,
-                    max_new_tokens=max_new_tokens,
-                    do_sample=False,
-                    eos_token_id=stop,
-                    pad_token_id=ids["pad"],
-                )
-            for row in gen[:, enc["input_ids"].shape[1] :]:
-                outs.append(tokenizer.decode(row, skip_special_tokens=True).strip())
-    finally:
-        tokenizer.padding_side = side
+    for p in prompts:
+        enc = tokenizer([chat_prompt(p)], return_tensors="pt").to(device)  # adds <bos>
+        with torch.no_grad():
+            gen = model.generate(
+                input_ids=enc["input_ids"],
+                attention_mask=enc["attention_mask"],
+                max_new_tokens=max_new_tokens,
+                do_sample=False,
+                eos_token_id=stop,
+                pad_token_id=ids["pad"],
+            )
+        outs.append(tokenizer.decode(gen[0, enc["input_ids"].shape[1] :], skip_special_tokens=True).strip())
     return outs
 
 

@@ -1,0 +1,44 @@
+{
+ "config": {
+  "heldout_sinhala": 500,
+  "max_per_prompt": 3,
+  "romanized_share": 0.15,
+  "mixed_share": 0.1,
+  "block_size": 1024,
+  "seed": 1234
+ },
+ "rows_in": {
+  "sinhala": 14524,
+  "english": 4194
+ },
+ "removed": {
+  "empty": 3,
+  "duplicate_pair": 511,
+  "prompt_cap": 398,
+  "heldout_prompt": 64,
+  "decontam_train": 0,
+  "decontam_heldout": 0
+ },
+ "train_examples": {
+  "sinhala": 13210,
+  "romanized": 1934,
+  "mixed": 1324,
+  "english": 3791
+ },
+ "heldout_examples": {
+  "sinhala": 500,
+  "romanized": 500,
+  "mixed": 500,
+  "english": 241
+ },
+ "dropped_too_long": 525,
+ "blocks": 3616,
+ "block_size": 1024,
+ "tokens": 3702784,
+ "answer_tokens": 2322274,
+ "real_tokens": 3149853,
+ "dropped_tokens": 1165188,
+ "data_id": "sft-087a1433b0",
+ "aya_repo": "CohereLabs/aya_dataset",
+ "aya_revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2"
+}

@@ -1,0 +1,481 @@
+{
+ "answer_bpb": {
+  "gemma-3-1b-pt": {
+   "sinhala": 0.6735001479345476,
+   "english": 0.5125547142241619,
+   "romanized": 2.6550543254819767,
+   "mixed": 2.0832638989271017
+  },
+  "sft-gemma": {
+   "sinhala": 0.6121260564975923,
+   "english": 0.45492263026245905,
+   "romanized": 2.129772044801958,
+   "mixed": 1.5787192082416244
+  },
+  "cpt-main": {
+   "sinhala": 0.5575987279992547,
+   "english": 0.545845021196424,
+   "romanized": 1.6211804084843604,
+   "mixed": 1.208432056828137
+  },
+  "sft-main": {
+   "sinhala": 0.5175499682275483,
+   "english": 0.4821672967306283,
+   "romanized": 1.5664265676906675,
+   "mixed": 1.1644972768080541
+  }
+ },
+ "answer_texts": {
+  "gemma-3-1b-pt": {
+   "sinhala": 500,
+   "english": 241,
+   "romanized": 500,
+   "mixed": 500
+  },
+  "sft-gemma": {
+   "sinhala": 500,
+   "english": 241,
+   "romanized": 500,
+   "mixed": 500
+  },
+  "cpt-main": {
+   "sinhala": 500,
+   "english": 241,
+   "romanized": 500,
+   "mixed": 500
+  },
+  "sft-main": {
+   "sinhala": 500,
+   "english": 241,
+   "romanized": 500,
+   "mixed": 500
+  }
+ },
+ "comparisons": [
+  {
+   "model_a": "sft-gemma",
+   "model_b": "sft-main",
+   "measures": "CPT, after SFT",
+   "set": "sinhala",
+   "a": 0.6121,
+   "b": 0.5175,
+   "delta": -0.0946,
+   "ci": [
+    -0.1017,
+    -0.0866
+   ],
+   "rel_delta": -0.1545,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "sft-gemma",
+   "model_b": "sft-main",
+   "measures": "CPT, after SFT",
+   "set": "romanized",
+   "a": 2.1298,
+   "b": 1.5664,
+   "delta": -0.5633,
+   "ci": [
+    -0.5933,
+    -0.5328
+   ],
+   "rel_delta": -0.2645,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "sft-gemma",
+   "model_b": "sft-main",
+   "measures": "CPT, after SFT",
+   "set": "mixed",
+   "a": 1.5787,
+   "b": 1.1645,
+   "delta": -0.4142,
+   "ci": [
+    -0.4299,
+    -0.3978
+   ],
+   "rel_delta": -0.2624,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "sft-gemma",
+   "model_b": "sft-main",
+   "measures": "CPT, after SFT",
+   "set": "english",
+   "a": 0.4549,
+   "b": 0.4822,
+   "delta": 0.0272,
+   "ci": [
+    0.0232,
+    0.0316
+   ],
+   "rel_delta": 0.0599,
+   "n": 241,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "cpt-main",
+   "model_b": "sft-main",
+   "measures": "SFT on the CPT model",
+   "set": "sinhala",
+   "a": 0.5576,
+   "b": 0.5175,
+   "delta": -0.04,
+   "ci": [
+    -0.0469,
+    -0.0343
+   ],
+   "rel_delta": -0.0718,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "cpt-main",
+   "model_b": "sft-main",
+   "measures": "SFT on the CPT model",
+   "set": "romanized",
+   "a": 1.6212,
+   "b": 1.5664,
+   "delta": -0.0548,
+   "ci": [
+    -0.0664,
+    -0.0453
+   ],
+   "rel_delta": -0.0338,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "cpt-main",
+   "model_b": "sft-main",
+   "measures": "SFT on the CPT model",
+   "set": "mixed",
+   "a": 1.2084,
+   "b": 1.1645,
+   "delta": -0.0439,
+   "ci": [
+    -0.0523,
+    -0.0367
+   ],
+   "rel_delta": -0.0364,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "cpt-main",
+   "model_b": "sft-main",
+   "measures": "SFT on the CPT model",
+   "set": "english",
+   "a": 0.5458,
+   "b": 0.4822,
+   "delta": -0.0637,
+   "ci": [
+    -0.0731,
+    -0.0553
+   ],
+   "rel_delta": -0.1167,
+   "n": 241,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "sft-gemma",
+   "measures": "SFT on plain Gemma",
+   "set": "sinhala",
+   "a": 0.6735,
+   "b": 0.6121,
+   "delta": -0.0614,
+   "ci": [
+    -0.0706,
+    -0.0541
+   ],
+   "rel_delta": -0.0911,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "sft-gemma",
+   "measures": "SFT on plain Gemma",
+   "set": "romanized",
+   "a": 2.6551,
+   "b": 2.1298,
+   "delta": -0.5253,
+   "ci": [
+    -0.5707,
+    -0.4817
+   ],
+   "rel_delta": -0.1978,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "sft-gemma",
+   "measures": "SFT on plain Gemma",
+   "set": "mixed",
+   "a": 2.0833,
+   "b": 1.5787,
+   "delta": -0.5045,
+   "ci": [
+    -0.5376,
+    -0.4747
+   ],
+   "rel_delta": -0.2422,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "sft-gemma",
+   "measures": "SFT on plain Gemma",
+   "set": "english",
+   "a": 0.5126,
+   "b": 0.4549,
+   "delta": -0.0576,
+   "ci": [
+    -0.0673,
+    -0.0491
+   ],
+   "rel_delta": -0.1124,
+   "n": 241,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "cpt-main",
+   "measures": "CPT, before SFT",
+   "set": "sinhala",
+   "a": 0.6735,
+   "b": 0.5576,
+   "delta": -0.1159,
+   "ci": [
+    -0.1233,
+    -0.1082
+   ],
+   "rel_delta": -0.1721,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "cpt-main",
+   "measures": "CPT, before SFT",
+   "set": "romanized",
+   "a": 2.6551,
+   "b": 1.6212,
+   "delta": -1.0339,
+   "ci": [
+    -1.0952,
+    -0.9739
+   ],
+   "rel_delta": -0.3894,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "cpt-main",
+   "measures": "CPT, before SFT",
+   "set": "mixed",
+   "a": 2.0833,
+   "b": 1.2084,
+   "delta": -0.8748,
+   "ci": [
+    -0.9129,
+    -0.8396
+   ],
+   "rel_delta": -0.4199,
+   "n": 500,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  },
+  {
+   "model_a": "gemma-3-1b-pt",
+   "model_b": "cpt-main",
+   "measures": "CPT, before SFT",
+   "set": "english",
+   "a": 0.5126,
+   "b": 0.5458,
+   "delta": 0.0333,
+   "ci": [
+    0.0276,
+    0.0395
+   ],
+   "rel_delta": 0.0649,
+   "n": 241,
+   "n_boot": 2000,
+   "ci_excludes_zero": true
+  }
+ ],
+ "test_sets": [
+  {
+   "run": "sft-gemma",
+   "against": "gemma-3-1b-pt",
+   "set": "sinhala",
+   "a": 0.7331,
+   "b": 0.729,
+   "delta": -0.004,
+   "ci": [
+    -0.0051,
+    -0.003
+   ],
+   "rel_delta": -0.0055,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-gemma",
+   "against": "gemma-3-1b-pt",
+   "set": "romanized_synth",
+   "a": 3.0928,
+   "b": 2.4646,
+   "delta": -0.6283,
+   "ci": [
+    -0.6395,
+    -0.6182
+   ],
+   "rel_delta": -0.2031,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-gemma",
+   "against": "gemma-3-1b-pt",
+   "set": "mixed_synth",
+   "a": 2.3231,
+   "b": 1.8029,
+   "delta": -0.5202,
+   "ci": [
+    -0.5278,
+    -0.5129
+   ],
+   "rel_delta": -0.2239,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-gemma",
+   "against": "gemma-3-1b-pt",
+   "set": "english",
+   "a": 0.8698,
+   "b": 0.8722,
+   "delta": 0.0024,
+   "ci": [
+    0.0019,
+    0.003
+   ],
+   "rel_delta": 0.0028,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-gemma",
+   "against": "gemma-3-1b-pt",
+   "set": "romanized_belebele",
+   "a": 3.0277,
+   "b": 2.4994,
+   "delta": -0.5283,
+   "ci": [
+    -0.5368,
+    -0.5197
+   ],
+   "rel_delta": -0.1745,
+   "n": 488,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-main",
+   "against": "cpt-main",
+   "set": "sinhala",
+   "a": 0.5191,
+   "b": 0.5391,
+   "delta": 0.02,
+   "ci": [
+    0.0193,
+    0.0208
+   ],
+   "rel_delta": 0.0385,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-main",
+   "against": "cpt-main",
+   "set": "romanized_synth",
+   "a": 1.5784,
+   "b": 1.5948,
+   "delta": 0.0164,
+   "ci": [
+    0.0153,
+    0.0175
+   ],
+   "rel_delta": 0.0104,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-main",
+   "against": "cpt-main",
+   "set": "mixed_synth",
+   "a": 1.1565,
+   "b": 1.1767,
+   "delta": 0.0201,
+   "ci": [
+    0.0193,
+    0.021
+   ],
+   "rel_delta": 0.0174,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-main",
+   "against": "cpt-main",
+   "set": "english",
+   "a": 0.8905,
+   "b": 0.8947,
+   "delta": 0.0042,
+   "ci": [
+    0.0036,
+    0.0047
+   ],
+   "rel_delta": 0.0047,
+   "n": 1000,
+   "n_boot": 2000
+  },
+  {
+   "run": "sft-main",
+   "against": "cpt-main",
+   "set": "romanized_belebele",
+   "a": 1.8661,
+   "b": 1.8701,
+   "delta": 0.004,
+   "ci": [
+    0.0026,
+    0.0054
+   ],
+   "rel_delta": 0.0021,
+   "n": 488,
+   "n_boot": 2000
+  }
+ ],
+ "note": "one seed per run: an effect is called clear only when its CI excludes zero (no seed-noise rule)"
+}

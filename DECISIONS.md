@@ -456,18 +456,22 @@ Each entry: date, decision, reason. Newest at the bottom.
     14,524 Sinhala rows (10,156 original annotations, 4,368 re-annotations, 69 annotators, the top
     one 47.6%) and 4,194 English rows (3,944 train, 250 test). Aya's test split has no Sinhala, so
     500 Sinhala rows are held out by a hash of the prompt (every answer to one prompt on one side);
-    the English held-out set is Aya's test split, and the 74 English training rows that share a
-    prompt with it are dropped. Cleaning: 3 empty rows, 511 duplicate (prompt, answer) pairs, and
+    the English held-out set is Aya's test split, and English training rows that share a prompt
+    with it are dropped (64 on Kaggle). Cleaning: 3 empty rows, 511 duplicate (prompt, answer) pairs, and
     398 answers beyond 3 per identical prompt are removed. All rows are checked against the
     benchmarks and the frozen eval sets with 50-character windows. 15% of the Sinhala training rows
     get an extra Romanized copy and 10% a mixed-script copy (the Phase 4 romanizer); the held-out
     Sinhala rows all get both, which makes two synthetic held-out sets. The machine-translated
     `CohereLabs/aya_collection_language_split` (`sinhala/`, ~1.4 GB of translated English datasets)
     is left out: translated prompts teach translationese, and the brief asks for real Sinhala
-    (BACKLOG). Measured locally with the Gemma tokenizer before decontamination: 20,240 training
-    examples (13,210 Sinhala, 1,934 Romanized, 1,324 mixed, 3,772 English) in 3,614 blocks of 1,024
-    tokens (3.15M real tokens, 2.32M of them answer tokens). Some answers are wrong ("the nearest
-    planet is Mars"); Aya is used as it is.
+    (BACKLOG). Built on Kaggle (notebook 05a, data id `sft-087a1433b0`): decontamination removed no
+    rows; 20,259 training examples (13,210 Sinhala, 1,934 Romanized, 1,324 mixed, 3,791 English) in
+    3,616 blocks of 1,024 tokens (3.15M real tokens, 2.32M of them answer tokens); held out 500
+    Sinhala, 500 Romanized, 500 mixed and 241 English answers. Kaggle lists Aya's train file before
+    the test file, so 9 English test rows that repeat a training (prompt, answer) pair are removed
+    as duplicates on the held-out side (a local build, with the other file order, kept 250 and
+    dropped 74 training rows). Either way no held-out prompt is in training; the build checks this
+    before writing. Some answers are wrong ("the nearest planet is Mars"); Aya is used as it is.
 
 72. **SFT: answer-only loss, packed blocks, a new small LoRA on each start model.** Examples use
     Gemma's turn format (`<start_of_turn>user … <end_of_turn>` then `<start_of_turn>model … <end_of_turn>`;
@@ -525,3 +529,37 @@ Each entry: date, decision, reason. Newest at the bottom.
     the converter, the quantizer and both checks ran (0 mismatches on 35 texts, no metadata
     problems for f16, q8_0 and Q4_K_M), and llama-completion produced text. The tools were built
     with MSYS2 gcc on Windows; Kaggle builds them with Linux gcc, which is not yet tested.
+
+## Phase 5 results
+
+76. **Sample answers are generated one prompt at a time, without padding.** In the first Kaggle run
+    (notebook 05, commit `4668a9b`) the fixed prompts were answered in left-padded batches of 8.
+    On all four models, prompts 1-7 began with the same junk per model (`books.google.com…` for
+    sft-main, `__` for sft-gemma, `n` for CPT main, `raison` for Gemma), and prompts 8-26 were
+    normal. Prompts 1-7 are the padded rows of the first batch; prompt 8 is that batch's longest,
+    so it had no padding, and the padded rows of later batches were fine. On the CPU the same
+    prompts, padded or not, give the same tokens (a small random Gemma 3 with eager and SDPA
+    attention, with and without the config's `hybrid` cache), so the cause sits in the GPU path and
+    was not pinned down. Padding is needed for it, so `generate` no longer pads: one prompt per
+    call. `samples.json` records the generation settings, and a rerun of notebook 05 regenerates
+    stale samples without retraining or rescoring. Answer BPB is not affected: it pads on the
+    right, so real tokens never attend to padding.
+
+77. **Phase 5 results (notebook 05, both runs finished).** Both runs trained 452 steps (7.4M tokens)
+    at 1,310 and 1,325 tokens/s, 1.6 h each at once on two T4s; each skipped one step to an fp16
+    overflow (GradScaler). Final training loss 1.98 for sft-main and 2.42 for sft-gemma. Held-out
+    answer BPB (`research/results/phase5/summary/tables.md`), every CI excluding zero:
+    (a) CPT, after SFT (sft-main against sft-gemma): Sinhala −15.4% (0.6121 → 0.5175), Romanized
+    −26.5%, mixed −26.2%, English **+6.0%** (0.4549 → 0.4822). Continued pretraining keeps most of
+    its Sinhala gain after both models are instruction-tuned (−17.2% before SFT), and keeps its
+    English cost (+6.5% before SFT).
+    (b) SFT on the CPT model: Sinhala −7.2%, Romanized −3.4%, mixed −3.6%, English −11.7%.
+    (c) SFT on plain Gemma: Sinhala −9.1%, Romanized −19.8%, mixed −24.2%, English −11.2%.
+    Plain-text BPB on the frozen test sets, against each start model: sft-main costs language
+    modelling on every set (Sinhala **+3.9%**, 0.5191 → 0.5391; synthetic Romanized +1.0%, mixed
+    +1.7%, English +0.5%, real Romanized +0.2%), a negative result kept in the write-up. sft-gemma
+    changes Sinhala by −0.5% and English by +0.3%, and improves Romanized: synthetic −20.3%, mixed
+    −22.4% and the real Romanized Belebele text −17.4%, from the 15% Romanized and 10% mixed
+    training copies. There is one seed per run (#74), so seed noise is not measured; the Phase 4 seed
+    gaps were 0.0003-0.0007 BPB, and the smallest effect here (sft-gemma's English test set,
+    +0.0024) is about three times that.

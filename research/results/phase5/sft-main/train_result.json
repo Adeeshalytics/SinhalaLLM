@@ -1,0 +1,15 @@
+{
+ "finished": true,
+ "step": 452,
+ "start_step": 0,
+ "max_steps": 452,
+ "tokens": 7405568,
+ "tokens_per_step": 16384,
+ "skipped_steps": [
+  157
+ ],
+ "seconds": 5652,
+ "tokens_per_second": 1310.2,
+ "new_token_ids": 0,
+ "final_dir": "/tmp/sfm/sft/sft-main/final"
+}
