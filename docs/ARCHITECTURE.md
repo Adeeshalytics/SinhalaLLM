@@ -297,6 +297,19 @@ same as for one run alone. What had to change:
   children start so two `pip install`s never race.
 
 
+### Phase 4 summary (`sfm.eval.phase4_report`)
+
+Builds `research/results/phase4/summary/` (`summary.json`, `tables.md`, `ablations.png`) from the
+committed result files only: each run's `comparison.json`, `train_result.json` and
+`mix_meta.json`, the per-model BPB files, and the contamination audit's clean-subset pairs.
+- `counts(row, seed_abs)` is the effect rule of DECISIONS #64b: the CI excludes zero and |Δ| is
+  larger than the seed gap (abl-base-s2 against abl-base) on that set. On the clean subset the
+  seed gap is re-measured on the same paragraphs.
+- Tokens per byte for abl-tokext come from the token and byte counts the BPB files already store.
+- The chart is small multiples (rows: the Romanized and English share sweeps; columns: the claim
+  sets), one series per panel, with the seed gap drawn as a grey band and each panel on its own
+  y scale. `research/phase4.md` is the written report; it quotes only these tables.
+
 ## Audit: test-set contamination (`sfm.eval.contamination`)
 
 Why: SinhalaGPT trained on the whole train split with no eval-text filter, and the CPT mixes checked

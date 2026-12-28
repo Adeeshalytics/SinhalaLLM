@@ -22,8 +22,6 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 
 ## From the external review (2026-12-26)
 
-- Rerun `python -m sfm.eval.contamination` when the ablations are done, so every run gets clean-subset
-  numbers (DECISIONS #66e). It rescans the corpus in about 5 minutes on 14 CPU workers.
 - Eval-set paragraph selection: drop paragraphs repeated across many corpus documents (boilerplate)
   when any new test set is built (DECISIONS #66a); the current sets stay frozen.
 - Out-of-domain Sinhala test sets: FLORES+ devtest `sin_Sinh` and Belebele `sin_Sinh` passages (the
@@ -33,4 +31,3 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 - Real Singlish test set: check the IndoNLP 2025 Romanized-Sinhala shared-task data (Hub page,
   licence) before using it; test only.
 - Phase 6: score multiple-choice answers by log-likelihood and show the chance line.
-- Report tokens per byte next to BPB in the Phase 4 write-up.
