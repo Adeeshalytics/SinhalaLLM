@@ -230,8 +230,15 @@ def mitigation_modules(activations: dict[str, dict], threshold: float = 2.0**14)
 
 
 class BlockDataset:
+    """Packed blocks; labels equal the inputs, or come from `labels.npy` when the folder has one
+    (Phase 5 instruction data: -100 outside the answers, sfm.finetune.sft_data)."""
+
     def __init__(self, data_dir: str | Path):
         self.blocks = load_blocks(data_dir)
+        lp = Path(data_dir) / "labels.npy"
+        self.labels = np.load(lp, mmap_mode="r") if lp.exists() else None
+        if self.labels is not None and self.labels.shape != self.blocks.shape:
+            raise ValueError(f"labels {self.labels.shape} do not match blocks {self.blocks.shape}")
 
     def __len__(self) -> int:
         return len(self.blocks)
@@ -240,7 +247,8 @@ class BlockDataset:
         import torch
 
         x = torch.from_numpy(np.asarray(self.blocks[i], dtype=np.int64))
-        return {"input_ids": x, "labels": x.clone()}
+        y = x.clone() if self.labels is None else torch.from_numpy(np.asarray(self.labels[i], dtype=np.int64))
+        return {"input_ids": x, "labels": y}
 
 
 def _encode_fn(tokenizer):

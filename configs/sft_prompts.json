@@ -1,0 +1,31 @@
+{
+  "_comment": "Fixed prompts for the Phase 5 sample answers (greedy decoding). Written for this check on 2026-12-28, not taken from Aya, Belebele, FLORES, SinhalaMMLU or the frozen eval sets. A reading aid, not a score. kind: sinhala (Sinhala script), romanized (Singlish), mixed (Sinhala with English words), english; the last English prompt asks for a translation from Sinhala.",
+  "prompts": [
+    {"kind": "sinhala", "prompt": "ශ්‍රී ලංකාවේ අගනුවර කුමක්ද?"},
+    {"kind": "sinhala", "prompt": "ශ්‍රී ලංකාවේ ජනප්‍රිය ආහාර වර්ග කිහිපයක් නම් කරන්න."},
+    {"kind": "sinhala", "prompt": "පරිගණකයක් යනු කුමක්දැයි සරලව පැහැදිලි කරන්න."},
+    {"kind": "sinhala", "prompt": "හොඳ නින්දක් ලබා ගැනීමට උපදෙස් තුනක් දෙන්න."},
+    {"kind": "sinhala", "prompt": "ගුරුවරයෙකුට ස්තුති කරමින් කෙටි ලිපියක් ලියන්න."},
+    {"kind": "sinhala", "prompt": "පිරිසිදු ජලය පානය කිරීම වැදගත් වන්නේ ඇයි?"},
+    {"kind": "sinhala", "prompt": "පොල් ගසින් ලැබෙන ප්‍රයෝජන මොනවාද?"},
+    {"kind": "sinhala", "prompt": "මිතුරෙකුගේ උපන්දිනයට සුබ පැතුම් පණිවිඩයක් ලියන්න."},
+    {"kind": "sinhala", "prompt": "සඳ මත මුලින්ම පා තැබූ පුද්ගලයා කවුද?"},
+    {"kind": "sinhala", "prompt": "15 සහ 27 එකතු කළ විට ලැබෙන්නේ කීයද?"},
+    {"kind": "romanized", "prompt": "lankawe hodama muhudu werala monawada?"},
+    {"kind": "romanized", "prompt": "kiribath hadanne kohomada?"},
+    {"kind": "romanized", "prompt": "vibhagayata hodata padam karanne kohomada?"},
+    {"kind": "romanized", "prompt": "colombo idan mahanuwarata yanna hodama widiya mokakda?"},
+    {"kind": "romanized", "prompt": "mata ada hari mahansiyi. mokada karanna ona?"},
+    {"kind": "romanized", "prompt": "ingrisi bhashawa igena ganna tips tikak denna."},
+    {"kind": "mixed", "prompt": "මගේ phone එක හරිම slow. මොකද කරන්න ඕනේ?"},
+    {"kind": "mixed", "prompt": "job interview එකකට ලෑස්ති වෙන්නේ කොහොමද?"},
+    {"kind": "mixed", "prompt": "online class එකකදී අවධානය තියාගන්න tips දෙන්න."},
+    {"kind": "mixed", "prompt": "මට Python programming ඉගෙන ගන්න ඕනේ. කොහෙන්ද පටන් ගන්නේ?"},
+    {"kind": "mixed", "prompt": "meeting eka cancel una kiyala boss ta podi email ekak liyanna."},
+    {"kind": "english", "prompt": "What is the capital of Sri Lanka?"},
+    {"kind": "english", "prompt": "Explain photosynthesis in two sentences."},
+    {"kind": "english", "prompt": "Give three tips for staying healthy."},
+    {"kind": "english", "prompt": "Translate into Sinhala: \"Thank you very much for your help.\""},
+    {"kind": "english", "prompt": "Translate into English: \"මම හෙට පාසල් යනවා.\""}
+  ]
+}
