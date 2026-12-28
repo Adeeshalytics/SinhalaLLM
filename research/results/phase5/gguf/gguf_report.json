@@ -1,0 +1,98 @@
+{
+ "model": "pavithadeesha/sfm-gemma3-1b-si-it",
+ "architecture": "Gemma3ForCausalLM",
+ "llama_cpp": {
+  "repo": "https://github.com/ggml-org/llama.cpp",
+  "commit": "6a1e889f728c662bff50916d71152465b059c69f"
+ },
+ "files": {
+  "f16": {
+   "file": "sfm-gemma3-1b-si-it-f16.gguf",
+   "bytes": 2006573088,
+   "tokenizer_check": {
+    "texts": 35,
+    "mismatches": 0,
+    "examples": [],
+    "passed": true
+   },
+   "metadata_check": {
+    "problems": [],
+    "passed": true,
+    "architecture": "gemma3"
+   },
+   "samples": [
+    {
+     "prompt": "ශ්‍රී ලංකාවේ අගනුවර කුමක්ද?",
+     "answer": "කොළඹ [end of text]"
+    },
+    {
+     "prompt": "kiribath hadanne kohomada?",
+     "answer": "kiribath hadanne kapaa ganna puluwan. kiribath ekata aethulath wena aahara wala thiyena aharayata ganna puluwan.\nkiribath ekata aethulath wena aahara wala thiyena aharayata ganna puluwan. [end of text]"
+    },
+    {
+     "prompt": "What is the capital of Sri Lanka?",
+     "answer": "Colombo [end of text]"
+    }
+   ]
+  },
+  "q8_0": {
+   "file": "sfm-gemma3-1b-si-it-q8_0.gguf",
+   "bytes": 1069305888,
+   "tokenizer_check": {
+    "texts": 35,
+    "mismatches": 0,
+    "examples": [],
+    "passed": true
+   },
+   "metadata_check": {
+    "problems": [],
+    "passed": true,
+    "architecture": "gemma3"
+   },
+   "samples": [
+    {
+     "prompt": "ශ්‍රී ලංකාවේ අගනුවර කුමක්ද?",
+     "answer": "කොළඹ [end of text]"
+    },
+    {
+     "prompt": "kiribath hadanne kohomada?",
+     "answer": "kiribath hadanne kapaa ganna puluwan. kiribath ekata aethulath wena aahara wala thiyena aharayata ganna puluwan.\nkiribath ekata aethulath wena aahara wala thiyena aharayata ganna puluwan. [end of text]"
+    },
+    {
+     "prompt": "What is the capital of Sri Lanka?",
+     "answer": "Colombo [end of text]"
+    }
+   ]
+  },
+  "Q4_K_M": {
+   "file": "sfm-gemma3-1b-si-it-Q4_K_M.gguf",
+   "bytes": 806064448,
+   "tokenizer_check": {
+    "texts": 35,
+    "mismatches": 0,
+    "examples": [],
+    "passed": true
+   },
+   "metadata_check": {
+    "problems": [],
+    "passed": true,
+    "architecture": "gemma3"
+   },
+   "samples": [
+    {
+     "prompt": "ශ්‍රී ලංකාවේ අගනුවර කුමක්ද?",
+     "answer": "කොළඹ [end of text]"
+    },
+    {
+     "prompt": "kiribath hadanne kohomada?",
+     "answer": "kiribath hadanne aharayata ganna ekama aharayak. [end of text]"
+    },
+    {
+     "prompt": "What is the capital of Sri Lanka?",
+     "answer": "Colombo [end of text]"
+    }
+   ]
+  }
+ },
+ "passed": true
+}

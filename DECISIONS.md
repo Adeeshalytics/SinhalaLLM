@@ -567,3 +567,18 @@ Each entry: date, decision, reason. Newest at the bottom.
     training copies. There is one seed per run (#74), so seed noise is not measured; the Phase 4 seed
     gaps were 0.0003-0.0007 BPB, and the smallest effect here (sft-gemma's English test set,
     +0.0024) is about three times that.
+
+78. **GGUF export on Kaggle (notebook 05b, commit `46e5f2c`, 11 minutes on the CPU).** The Linux
+    build at llama.cpp `6a1e889f` worked on the first run (GNU 13.3). All three files passed every
+    check (`research/results/phase5/gguf/gguf_report.json`): f16 2.01 GB, q8_0 1.07 GB, Q4_K_M
+    0.81 GB, each with 0 token-id mismatches against the Hugging Face tokenizer on 35 texts and no
+    metadata problems. They are in the private repo `sfm-gemma3-1b-si-it-GGUF`. Gemma-3-1B's
+    hidden size, 1,152, is not a multiple of 256, so `llama-quantize` stores 130 of the 340 tensors
+    of the "Q4_K_M" file as q5_0 or q8_0 (6.4 bits per weight in its log), which is why that file
+    is 0.81 GB. Greedy answers through `llama-completion` answer both capital prompts correctly in
+    all three files (`කොළඹ`, `Colombo`), shorter than the Hugging Face model's full-sentence
+    answers in `samples.md`; the GGUF weights are f16 or lower, not fp32, and greedy text can
+    diverge. On the Romanized recipe prompt, f16 and q8_0 give the same weak, repetitive answer,
+    and Q4_K_M a shorter, different one. What quantization costs is not measured beyond these
+    three prompts (BACKLOG).
+
