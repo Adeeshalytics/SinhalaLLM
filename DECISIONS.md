@@ -430,3 +430,12 @@ Each entry: date, decision, reason. Newest at the bottom.
     The 9 existing checkpoint repos were squashed by hand on 2026-12-28 (each kept its current
     files; abl-tokext its step-367 checkpoint). The Hub's storage-limits page says the quota
     reflects a squash within 36 hours; right after it, the usage still read 99.33 GB.
+
+69. **abl-tokext resumed exactly despite PEFT's "unexpected adapter keys" warning.** On resume and
+    on loading for test-set BPB, PEFT warns that `lm_head.token_adapter.trainable_tokens_delta` is
+    an unexpected key (Gemma ties `lm_head` to `embed_tokens`, so the trainable-token delta is
+    saved under both names). Two checks show it is harmless: the resumed run's step-400
+    validation BPB equals the first session's to four decimals on all four sets (sinhala 0.5803,
+    romanized 1.9643, mixed 1.4019, english 0.8679), and its test/validation BPB ratios after
+    reloading (sinhala 1.034, romanized 1.021, mixed 1.016, english 0.999) match the other seven
+    ablations (1.037–1.041, 1.001–1.023, 1.001–1.017, 0.997–1.000).

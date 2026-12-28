@@ -1,0 +1,15 @@
+{
+ "models": [
+  {
+   "name": "cpt-abl-tokext",
+   "repo_id": "google/gemma-3-1b-pt",
+   "dtype": "float32",
+   "adapter": "/tmp/sfm/cpt/abl-tokext/final",
+   "adapter_repo": "pavithadeesha/sfm-cpt-abl-tokext",
+   "role": "cpt",
+   "run": "abl-tokext",
+   "tokenizer": "/tmp/sfm/cpt/abl-tokext/final",
+   "resize_vocab": 270145
+  }
+ ]
+}
