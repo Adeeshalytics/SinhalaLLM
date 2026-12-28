@@ -22,7 +22,8 @@ forbids use).
 
 | Name | Hub id | Status | Checked on | Licence | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Aya dataset | `CohereLabs/aya_dataset` (also reachable as `CohereForAI/aya_dataset`) | verified (exists) | 2026-12-20 | apache-2.0 | Sinhala rows and columns checked in Phase 5. |
+| Aya dataset | `CohereLabs/aya_dataset` (also reachable as `CohereForAI/aya_dataset`), revision `f9ea04583f02a8f86404ff6c58bf75fe637df8a2`: `data/train-00000-of-00001.parquet` (137 MB, 202,362 rows), `data/test-00000-of-00001.parquet` (1 MB, 1,750 rows) | verified | 2026-12-28 | apache-2.0 | Not gated. Columns: inputs, targets, language, language_code, annotation_type, user_id. `language == "Sinhala"`: 14,524 train rows (10,156 original annotations, 4,368 re-annotations, 69 annotators), none in test. `language == "English"`: 3,944 train, 250 test. Human-written; some answers are factually wrong. Used for Phase 5 SFT (DECISIONS #71). |
+| Aya collection | `CohereLabs/aya_collection_language_split`, `sinhala/` (train ~1.37 GB, validation 113 MB, test 126 MB) | verified (exists) | 2026-12-28 | apache-2.0 | Machine-translated English datasets (sources marked "(T)": SODA-inst, Xlel_wd, HotpotQA, CNN-DailyMail, PAWS, NQ-Open, ...). Not used (DECISIONS #71; BACKLOG). |
 
 ## Benchmarks (test only; also used for decontamination)
 

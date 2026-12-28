@@ -450,3 +450,78 @@ Each entry: date, decision, reason. Newest at the bottom.
     −2.1% on Sinhala, compute-matched not text-matched (#64c). No verdict changes on the clean
     subset. Negative results kept in the write-up: CPT main costs 2.4% on English, and SinLlama
     (8B) is still 12.2% better on Sinhala.
+
+71. **Phase 5 instruction data: Aya's human-written Sinhala and English rows only.** Source
+    `CohereLabs/aya_dataset` at revision `f9ea0458` (apache-2.0, not gated; checked 2026-12-28):
+    14,524 Sinhala rows (10,156 original annotations, 4,368 re-annotations, 69 annotators, the top
+    one 47.6%) and 4,194 English rows (3,944 train, 250 test). Aya's test split has no Sinhala, so
+    500 Sinhala rows are held out by a hash of the prompt (every answer to one prompt on one side);
+    the English held-out set is Aya's test split, and the 74 English training rows that share a
+    prompt with it are dropped. Cleaning: 3 empty rows, 511 duplicate (prompt, answer) pairs, and
+    398 answers beyond 3 per identical prompt are removed. All rows are checked against the
+    benchmarks and the frozen eval sets with 50-character windows. 15% of the Sinhala training rows
+    get an extra Romanized copy and 10% a mixed-script copy (the Phase 4 romanizer); the held-out
+    Sinhala rows all get both, which makes two synthetic held-out sets. The machine-translated
+    `CohereLabs/aya_collection_language_split` (`sinhala/`, ~1.4 GB of translated English datasets)
+    is left out: translated prompts teach translationese, and the brief asks for real Sinhala
+    (BACKLOG). Measured locally with the Gemma tokenizer before decontamination: 20,240 training
+    examples (13,210 Sinhala, 1,934 Romanized, 1,324 mixed, 3,772 English) in 3,614 blocks of 1,024
+    tokens (3.15M real tokens, 2.32M of them answer tokens). Some answers are wrong ("the nearest
+    planet is Mars"); Aya is used as it is.
+
+72. **SFT: answer-only loss, packed blocks, a new small LoRA on each start model.** Examples use
+    Gemma's turn format (`<start_of_turn>user … <end_of_turn>` then `<start_of_turn>model … <end_of_turn>`;
+    both turn tokens are single tokens of the base vocabulary, ids 105 and 106) and are built turn
+    by turn; on the real tokenizer the result equals tokenizing the whole string. Labels are −100
+    except the answer and its closing `<end_of_turn>`. Examples are packed greedily, in a hash
+    order, into 1,024-token blocks with a `labels.npy` beside `blocks.npy`, so training reuses the
+    Phase 4 loop unchanged (fp16 + GradScaler, 30-minute Hub checkpoints, exact resume); an example
+    can attend to the earlier examples of its block, a common simplification. 525 examples longer
+    than a block are dropped, which is 1.17M of 4.31M example tokens (long stories and essays):
+    the tuned model sees few long answers (BACKLOG). LoRA r=16, alpha=32 on all linear layers,
+    LR 1e-4 with 20 warm-up steps, 16 blocks per step, 2 passes: 452 steps, about 7.4M tokens or
+    1.7 h at Phase 4's measured 1,240 tokens/s. Two passes rather than three because 3.6 GPU hours
+    are left this week; both runs train at once, one per T4 (#65).
+
+73. **Two start models, merged in float32.** `sft-main` starts from Gemma-3-1B with the Phase 4 main
+    adapter merged in; `sft-gemma` runs the same SFT on plain Gemma-3-1B, so the pair measures what
+    continued pretraining adds once both models follow instructions. Merging happens on the CPU in
+    float32 and is saved in float32 (4 GB): bf16 keeps 8 significant bits, so a LoRA change smaller
+    than about 0.4% of a weight would round away. Each merge is checked against base + adapter
+    (largest logit difference below 1e-3 of the largest logit; 3.9e-7 on the smoke model). The
+    merged CPT model is published privately as `sfm-gemma3-1b-si`, and the tuned `sft-main` merged
+    as `sfm-gemma3-1b-si-it` with the chat template. transformers 5 saves only `tokenizer.json`, so
+    the base model's `tokenizer.model` is copied in for llama.cpp (the vocabulary is unchanged).
+
+74. **Phase 5 measures: held-out answer BPB, the test-set cost, fixed-prompt samples.** Answer BPB
+    is the NLL of the answer's tokens given the chat-formatted prompt, over the answer's UTF-8 bytes
+    (the closing turn token is not scored), on four held-out sets: Sinhala (500), synthetic Romanized
+    and mixed copies of those (500 each), English (Aya test). Four models: Gemma-3-1B, CPT main,
+    sft-gemma, sft-main. All comparisons are paired over the same answers with bootstrap 95% CIs.
+    There is no second SFT seed (the quota does not allow it), so the #64b seed rule cannot be
+    applied; the report calls an effect clear only when its CI excludes zero and says that seed
+    noise is not measured. Plain-text BPB on the frozen test sets, against each run's start model,
+    shows whether instruction tuning costs language modelling. Greedy answers (256 new tokens) to
+    26 prompts written for this check (configs/sft_prompts.json: 10 Sinhala, 6 Romanized, 5 mixed,
+    5 English) are kept as a reading aid, not a score.
+
+75. **GGUF export with llama.cpp pinned at `6a1e889f` (master on 2026-12-28).** At that commit
+    `Gemma3ForCausalLM` is registered in `conversion/gemma.py`, and the converter reads Gemma's
+    vocabulary from `tokenizer.model` (hence #73's copy). f16 and q8_0 come from
+    `convert_hf_to_gguf.py`, Q4_K_M from `llama-quantize` on the f16 file; `llama-quantize`,
+    `llama-tokenize` and `llama-completion` are built on the CPU with cmake in notebook 05b (no GPU
+    quota). Three checks per file, and nothing is pushed unless all pass:
+    (a) token ids equal the Hugging Face tokenizer's on plain Sinhala, Romanized, mixed and English
+    texts, whitespace and emoji. `llama-tokenize` does not parse special tokens (`parse_special` is
+    false by default and `--parse-special` is accepted only by the imatrix tool), so chat strings
+    are not compared there;
+    (b) the metadata instead: `<bos>`, `<eos>`, `<pad>` and both turn tokens at the Hugging Face ids,
+    `add_bos_token` true, the chat template present and equal, and a vocabulary of 262,144, the
+    model's `vocab_size`. The Hugging Face tokenizer lists 262,145, the extra one being
+    `<image_soft_token>`, which the converter leaves out;
+    (c) greedy answers to three fixed prompts with `llama-completion` (which does parse turn tokens),
+    kept in the report. `--log-disable` cannot be used there: it also hides the generated text.
+    Checked locally before any Kaggle run: on a random 2-layer Gemma 3 with the real Gemma tokenizer
+    the converter, the quantizer and both checks ran (0 mismatches on 35 texts, no metadata
+    problems for f16, q8_0 and Q4_K_M), and llama-completion produced text. The tools were built
+    with MSYS2 gcc on Windows; Kaggle builds them with Linux gcc, which is not yet tested.

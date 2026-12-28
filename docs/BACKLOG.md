@@ -31,3 +31,13 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
 - Real Singlish test set: check the IndoNLP 2025 Romanized-Sinhala shared-task data (Hub page,
   licence) before using it; test only.
 - Phase 6: score multiple-choice answers by log-likelihood and show the chance line.
+
+## From Phase 5
+
+- Long instruction examples: 525 Aya examples over 1,024 tokens (27% of example tokens) are dropped;
+  train with 2,048-token blocks or split long answers (DECISIONS #72).
+- A second SFT seed, to put a noise floor under the sft-main vs sft-gemma gap (DECISIONS #74).
+- The machine-translated Aya collection (`sinhala/`) as extra SFT data, filtered by a quality
+  classifier, measured against human-written Aya only.
+- Multi-turn chat data; the Phase 5 data is single-turn.
+- Attention masks that stop packed examples from seeing each other (block-diagonal masks).

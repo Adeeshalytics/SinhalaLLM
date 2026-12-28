@@ -137,6 +137,21 @@ after 10 steps and every 100 steps.
 6. If the stability check fails for both models, the notebook stops with
    `no base model passed the stability check`. Paste the output to Claude; do not retry.
 
+## Phase 5: instruction tuning, merge, GGUF
+Needs Phase 4 `main` finished. Three notebooks; only the second uses GPU quota (about 2.5 hours).
+1. **Data and merged model (CPU):** import `notebooks/05a_sft_prep.ipynb`, Accelerator **None**,
+   Internet **On**, secrets attached, **Save & Run All**. About 15 minutes. Done when it prints
+   `done in ... min`; the private model `pavithadeesha/sfm-gemma3-1b-si` now exists on the Hub.
+2. **Training (GPU):** import `notebooks/05_sft.ipynb`, Accelerator **GPU T4 x2**, Internet **On**,
+   secrets attached. Leave `RUN = "sft-main"` and `RUN2 = "sft-gemma"`. **Save & Run All.** Output
+   lines start with `[sft-main]` or `[sft-gemma]`. If a run prints `NOT FINISHED`, run the notebook
+   again (no changes): both continue from their checkpoints. Done when the last cell shows the
+   tables, the chart and the sample answers. Paste the whole output to Claude.
+3. **GGUF (CPU):** import `notebooks/05b_gguf.ipynb`, Accelerator **None**, Internet **On**, secrets
+   attached, **Save & Run All**. About 30 minutes (most of it builds llama.cpp). Done when it prints
+   `pushed: https://huggingface.co/pavithadeesha/sfm-gemma3-1b-si-it-GGUF`. If it prints
+   `CHECKS FAILED`, nothing was pushed: paste the output to Claude.
+
 ## Local machine (optional)
 ```powershell
 make venv
