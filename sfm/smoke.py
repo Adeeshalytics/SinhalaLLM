@@ -231,12 +231,70 @@ def stage_cpt(workdir: Path) -> dict:
     }
 
 
+def stage_sft(workdir: Path) -> dict:
+    """Phase 5: instruction data, LoRA SFT (stopped and resumed), merge, answer BPB, samples, report."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    from sfm.decontam import Decontaminator
+    from sfm.eval.sets import load_sets
+    from sfm.finetune import sft, sft_data, sft_report
+    from sfm.finetune.cpt import train_cpt
+
+    rows = fixtures.instruction_rows(n_sinhala=40, n_english=8)
+    tok = fixtures.tiny_chat_tokenizer([r["prompt"] + " " + r["answer"] for r in rows] * 2)
+    evalsets = load_sets(workdir / "evalsets")
+    dc = Decontaminator([x["text"] for rs in evalsets.values() for x in rs])
+    data = workdir / "sft_data"
+    cfg_data = sft_data.SFTDataConfig(heldout_sinhala=6, block_size=256)
+    ids = sft_data.special_ids(tok)
+    meta = sft_data.build_sft_data(rows, lambda t: tok.encode(t, add_special_tokens=False), ids, cfg_data, data, dc)
+    assert meta["blocks"] > 0 and meta["answer_tokens"] > 0, meta
+    base = workdir / "sft_base"
+    fixtures.tiny_gemma3(len(tok)).save_pretrained(base)
+    tok.save_pretrained(base)
+    train = {"epochs": 2, "lora_r": 4, "lora_alpha": 8, "lr": 5e-3, "warmup_steps": 1, "grad_accum": 2}
+    cfg = sft.sft_config(train, str(base), meta["blocks"])
+    cfg.ckpt_minutes, cfg.attn_implementation, cfg.logging_steps = 0, None, 1
+    run = workdir / "sft_run"
+    first = train_cpt(cfg, data, run, tokenizer=tok, stop_at_step=2)
+    assert not first["finished"] and first["step"] == 2, first
+    res = train_cpt(cfg, data, run, tokenizer=tok)
+    assert res["finished"], res
+    merged = sft.merge_adapter(str(base), res["final_dir"], workdir / "sft_merged", chat=True)
+    held = sft_data.load_heldout(data / "heldout.jsonl")
+    check = sft.merge_check(str(base), res["final_dir"], merged, [r["prompt"] for r in held["sinhala"][:2]])
+    assert check["max_abs_logit_diff"] < 1e-3 * max(1.0, check["max_abs_logit"]), check
+    out = workdir / "sft_results" / "sft-main"
+    out.mkdir(parents=True, exist_ok=True)
+    prompts = [{"kind": "sinhala", "prompt": held["sinhala"][0]["prompt"]}, {"kind": "english", "prompt": "Hi?"}]
+    scores, answers = {}, {}
+    for name, path in (("cpt-main", base), ("sft-main", merged)):
+        model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32)
+        mtok = AutoTokenizer.from_pretrained(merged)
+        scores[name] = {s: sft.answer_bpb(model, mtok, rs) for s, rs in held.items()}
+        answers[name] = sft.generate(model, mtok, [p["prompt"] for p in prompts], max_new_tokens=8)
+    (out / "answer_bpb.json").write_text(json.dumps({"models": scores}), encoding="utf-8")
+    (out / "samples.json").write_text(json.dumps({"prompts": prompts, "answers": answers}), encoding="utf-8")
+    summary = sft_report.build(workdir / "sft_results", workdir / "sft_results" / "summary", chart=True)
+    deltas = {r["set"]: r["delta"] for r in summary["comparisons"] if r["measures"] == "SFT on the CPT model"}
+    assert set(deltas) == set(held), deltas
+    return {
+        "examples": meta["train_examples"],
+        "blocks": meta["blocks"],
+        "steps": res["step"],
+        "merge_max_logit_diff": check["max_abs_logit_diff"],
+        "answer_bpb_delta": deltas,
+    }
+
+
 STAGES = [
     ("fixture", stage_fixture),
     ("corpus", stage_corpus),
     ("tokenizers", stage_tokenizers),
     ("gpt", stage_gpt),
     ("cpt", stage_cpt),
+    ("sft", stage_sft),
 ]
 
 
@@ -251,6 +309,11 @@ def main(argv: list[str] | None = None) -> None:
         for name, fn in STAGES:
             result = fn(workdir)
             print(f"[smoke] {name}: OK {json.dumps(result, ensure_ascii=False)}")
+        # Trainer objects sit in reference cycles that keep the memory-mapped block files open, and
+        # Windows cannot delete an open file: collect them before the temp folder is removed.
+        import gc
+
+        gc.collect()
     print("[smoke] all stages passed")
 
 
