@@ -216,36 +216,59 @@ def _load(repo: str, adapter: str | None, dtype: str, token: str | None):
 
 
 def score_and_sample(
-    start: str, adapter: str, names: tuple[str, str], heldout: Path, dtype: str, token: str | None, out: Path
+    start: str,
+    adapter: str,
+    names: tuple[str, str],
+    heldout: Path | None,
+    dtype: str,
+    token: str | None,
+    out: Path,
 ) -> dict:
-    """Answer BPB on each held-out set and greedy sample answers, before and after SFT."""
+    """Answer BPB on each held-out set (skipped when `heldout` is None) and greedy sample answers,
+    before and after SFT."""
     from sfm.finetune.cpt_run import _free_gpu
-    from sfm.finetune.sft import answer_bpb, generate, load_prompts
+    from sfm.finetune.sft import GENERATION, answer_bpb, generate, load_prompts
     from sfm.finetune.sft_data import load_heldout
 
-    sets = load_heldout(heldout)
+    sets = load_heldout(heldout) if heldout else None
     prompts = load_prompts(PROMPTS_FILE)
-    scores, samples = {}, {"prompts": prompts, "answers": {}}
+    scores, samples = {}, {"generation": GENERATION, "prompts": prompts, "answers": {}}
     for name, ad in zip(names, (None, adapter), strict=True):
         model, tok = _load(start, ad, dtype, token)
-        scores[name] = {s: answer_bpb(model, tok, rows) for s, rows in sets.items()}
-        print(f"[sft-run] answer BPB {name}: " + ", ".join(f"{s} {r['bpb']:.4f}" for s, r in scores[name].items()))
-        samples["answers"][name] = generate(model, tok, [p["prompt"] for p in prompts])
+        if sets is not None:
+            scores[name] = {s: answer_bpb(model, tok, rows) for s, rows in sets.items()}
+            bpbs = ", ".join(f"{s} {r['bpb']:.4f}" for s, r in scores[name].items())
+            print(f"[sft-run] answer BPB {name}: {bpbs}")
+        samples["answers"][name] = generate(model, tok, [p["prompt"] for p in prompts], GENERATION["max_new_tokens"])
         del model
         _free_gpu()
-    (out / "answer_bpb.json").write_text(json.dumps({"models": scores}, indent=1), encoding="utf-8")
+    if sets is not None:
+        (out / "answer_bpb.json").write_text(json.dumps({"models": scores}, indent=1), encoding="utf-8")
     (out / "samples.json").write_text(json.dumps(samples, indent=1, ensure_ascii=False), encoding="utf-8")
     return {n: {s: round(r["bpb"], 4) for s, r in v.items()} for n, v in scores.items()}
 
 
-def finished_before(out: Path, spec_run: dict, runs: dict, hf_user: str, token: str | None) -> bool:
-    """True when the run's results (pulled from the Hub) are complete, so a rerun skips it."""
+def samples_current(out: Path) -> bool:
+    """True when samples.json was written with the current generation settings (DECISIONS.md #76)."""
+    from sfm.finetune.sft import GENERATION
+
+    f = out / "samples.json"
+    return f.exists() and json.loads(f.read_text(encoding="utf-8")).get("generation") == GENERATION
+
+
+def scored_before(out: Path, spec_run: dict, runs: dict, hf_user: str, token: str | None) -> bool:
+    """True when the run was trained, scored and (for sft-main) merged in an earlier session."""
     tr = out / "train_result.json"
     if not (tr.exists() and json.loads(tr.read_text(encoding="utf-8")).get("finished")):
         return False
     if not all((out / f).exists() for f in ("answer_bpb.json", "samples.json", "comparison.json")):
         return False
     return spec_run["start"] != "cpt-main" or _hub_has_model(f"{hf_user}/{runs['chat_repo']}", token)
+
+
+def finished_before(out: Path, spec_run: dict, runs: dict, hf_user: str, token: str | None) -> bool:
+    """True when the run's results (pulled from the Hub) are complete, so a rerun skips it."""
+    return scored_before(out, spec_run, runs, hf_user, token) and samples_current(out)
 
 
 def run(name: str, hf_user: str, token: str | None, work: str | Path, deadline, runs_file: str = RUNS_FILE) -> dict:
@@ -269,6 +292,16 @@ def run(name: str, hf_user: str, token: str | None, work: str | Path, deadline, 
     if finished_before(out, spec_run, runs, hf_user, token):
         print(f"[sft-run] {name} finished and scored in an earlier session; nothing to do")
         return {"finished": True, "results_dir": str(out), "earlier_session": True}
+    if scored_before(out, spec_run, runs, hf_user, token):
+        # trained and scored before; only the sample answers are out of date (DECISIONS.md #76)
+        print(f"[sft-run] {name} trained and scored in an earlier session; regenerating the sample answers")
+        models = json.loads(Path("configs/models.json").read_text(encoding="utf-8"))["models"]
+        dtype = next((m["dtype"] for m in models if m.get("name") == runs["base_name"]), "float32")
+        names = (start_name(spec_run, runs), name)
+        start = start_repo(spec_run, runs, hf_user)
+        score_and_sample(start, f"{hf_user}/sfm-sft-{name}", names, None, dtype, token, out)
+        push_results(f"Phase 5 {name}: sample answers regenerated")
+        return {"finished": True, "results_dir": str(out), "earlier_session": True, "resampled": True}
 
     # ---- 1. data, 2. start model
     tokenizer = load_tokenizer(runs["base_model"], token)

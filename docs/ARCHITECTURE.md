@@ -342,7 +342,8 @@ tuning cost the language modelling Phase 4 bought (test-set BPB before and after
   merged model with base + adapter.
 - `answer_bpb` scores each held-out answer given its prompt, in length-sorted batches capped by
   logit memory, and keeps per-answer NLL and bytes for paired bootstrap CIs.
-- `generate` gives greedy answers in the chat format, left-padded, stopping at `<end_of_turn>`.
+- `generate` gives greedy answers in the chat format, one prompt per call with no padding (padded
+  rows came out garbled on the Kaggle GPU, DECISIONS #76), stopping at `<end_of_turn>`.
 
 ### `sfm.finetune.sft_run`: orchestration (notebooks 05a, 05)
 - `prepare` (CPU, notebook 05a): build or download the data (cached in `sfm-cpt-data/sft/<id>`,
@@ -351,7 +352,8 @@ tuning cost the language modelling Phase 4 bought (test-set BPB before and after
 - `run(name)`: train (resumable, pushed to `sfm-sft-<run>`), then answer BPB and samples for the
   start model and the tuned one, test-set BPB against the start model (`cpt_report`), and for
   sft-main the merged chat model `sfm-gemma3-1b-si-it`. `run_parallel` starts the two runs on the
-  two T4s as in Phase 4.
+  two T4s as in Phase 4. A rerun skips finished runs; a run that was trained and scored but whose
+  `samples.json` has older generation settings only regenerates the samples.
 - `report` pulls both runs' results and builds the comparison with `sft_report`.
 
 ### `sfm.finetune.sft_report`: the comparison

@@ -169,9 +169,19 @@ def test_sft_trains_merges_and_scores(tiny_sft):
     assert chat == "<bos>" + sft_data.chat_prompt("abc")
     a1 = sft.answer_bpb(m, mtok, held["sinhala"])
     assert a1["finite"]
-    outs = sft.generate(m, mtok, ["abc", held["sinhala"][0]["prompt"]], max_new_tokens=5, batch_size=2)
+    seen = []
+    real_generate = m.generate
+
+    def spy(**kw):
+        seen.append(kw)
+        return real_generate(**kw)
+
+    m.generate = spy
+    outs = sft.generate(m, mtok, ["abc", held["sinhala"][0]["prompt"]], max_new_tokens=5)
     assert len(outs) == 2 and all(isinstance(o, str) for o in outs)
-    assert mtok.padding_side == AutoTokenizer.from_pretrained(merged).padding_side  # restored
+    # one prompt per call, never padded: padded rows came out garbled on the Kaggle GPU (DECISIONS.md #76)
+    assert len(seen) == 2 and all(kw["input_ids"].shape[0] == 1 for kw in seen)
+    assert all(bool(kw["attention_mask"].all()) for kw in seen)
 
 
 def test_write_samples(tmp_path):
@@ -393,8 +403,40 @@ def test_finished_before(tmp_path, monkeypatch):
         (out / f).write_text("{}", encoding="utf-8")
     assert not sft_run.finished_before(out, gem, runs, "u", None)  # no test-set comparison yet
     (out / "comparison.json").write_text("{}", encoding="utf-8")
+    assert sft_run.scored_before(out, gem, runs, "u", None)
+    assert not sft_run.finished_before(out, gem, runs, "u", None)  # samples from the old, padded generation
+    from sfm.finetune.sft import GENERATION
+
+    (out / "samples.json").write_text(json.dumps({"generation": GENERATION}), encoding="utf-8")
     assert sft_run.finished_before(out, gem, runs, "u", None)
     monkeypatch.setattr(sft_run, "_hub_has_model", lambda repo, token: repo == "u/sfm-gemma3-1b-si-it")
     assert sft_run.finished_before(out, main, runs, "u", None)
     monkeypatch.setattr(sft_run, "_hub_has_model", lambda repo, token: False)
     assert not sft_run.finished_before(out, main, runs, "u", None)  # chat model not pushed yet
+
+
+def test_rerun_regenerates_only_stale_samples(tmp_path, monkeypatch):
+    import sfm.hub
+    from sfm.finetune import sft_run
+
+    res_root = tmp_path / "results"
+    out = res_root / "phase5" / "sft-main"
+    out.mkdir(parents=True)
+    (out / "train_result.json").write_text(json.dumps({"finished": True}), encoding="utf-8")
+    for f in ("answer_bpb.json", "samples.json", "comparison.json"):
+        (out / f).write_text("{}", encoding="utf-8")
+    setup = {"big": tmp_path / "big", "res_root": res_root, "res": res_root / "phase5", "results_repo": "u/r"}
+    monkeypatch.setattr(sft_run, "_setup", lambda *a: {**setup, "evalsets": tmp_path})
+    monkeypatch.setattr(sft_run, "_hub_has_model", lambda repo, token: True)
+    calls, pushes = [], []
+    monkeypatch.setattr(sft_run, "score_and_sample", lambda *a: calls.append(a))
+    monkeypatch.setattr(sfm.hub, "push_folder", lambda *a, **k: pushes.append(k["allow_patterns"]))
+    got = sft_run.run("sft-main", "u", None, tmp_path, deadline=None)
+    assert got["resampled"] and len(calls) == 1 and len(pushes) == 1
+    start, adapter, names, heldout = calls[0][:4]
+    assert (start, adapter, names, heldout) == (
+        "u/sfm-gemma3-1b-si",
+        "u/sfm-sft-sft-main",
+        ("cpt-main", "sft-main"),
+        None,
+    )

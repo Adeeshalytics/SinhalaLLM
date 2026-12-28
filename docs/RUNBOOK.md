@@ -147,6 +147,9 @@ Needs Phase 4 `main` finished. Three notebooks; only the second uses GPU quota (
    lines start with `[sft-main]` or `[sft-gemma]`. If a run prints `NOT FINISHED`, run the notebook
    again (no changes): both continue from their checkpoints. Done when the last cell shows the
    tables, the chart and the sample answers. Paste the whole output to Claude.
+   If Claude asks for a rerun after a fix to the sample answers (DECISIONS #76), run it again the
+   same way: finished runs skip training and scoring and only regenerate the samples (about
+   30 minutes).
 3. **GGUF (CPU):** import `notebooks/05b_gguf.ipynb`, Accelerator **None**, Internet **On**, secrets
    attached, **Save & Run All**. About 30 minutes (most of it builds llama.cpp). Done when it prints
    `pushed: https://huggingface.co/pavithadeesha/sfm-gemma3-1b-si-it-GGUF`. If it prints
