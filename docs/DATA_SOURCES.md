@@ -29,9 +29,9 @@ forbids use).
 
 | Name | Hub id / files | Status | Checked on | Licence | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Belebele | `facebook/belebele`: `data/sin_Sinh.jsonl` (900 rows), `data/sin_Latn.jsonl` | verified | 2026-12-20 | cc-by-sa-4.0 | Fields: link, question_number, flores_passage, question, mc_answer1-4, correct_answer_num, dialect, ds. **`sin_Latn` is a Romanized Sinhala version**: usable as a Romanized reading-comprehension test in Phase 6. |
-| FLORES+ | `openlanguagedata/flores_plus`: `dev/sin_Sinh.jsonl`, `devtest/sin_Sinh.jsonl` (+ `eng_Latn`) | gated | 2026-12-20 | cc-by-sa-4.0 | Gated (auto-approve). The older `facebook/flores` repo is also gated; we use FLORES+. Field names read schema-agnostically for decontamination; checked in Phase 6 for evaluation. |
-| SinhalaMMLU | `naist-nlp/SinhalaMMLU`: 14 files `TEST/easy/*.json` | gated | 2026-12-20 | not stated on card metadata | Only the "easy" test files are on the Hub as of this date. File schema to be confirmed after accepting terms. |
+| Belebele | `facebook/belebele`: `data/sin_Sinh.jsonl` (900 rows), `data/sin_Latn.jsonl` (900), `data/eng_Latn.jsonl` (900, Phase 6 control) | verified | 2026-12-29 | cc-by-sa-4.0 | Fields: link, question_number, flores_passage, question, mc_answer1-4, correct_answer_num, dialect, ds. **`sin_Latn` is a Romanized Sinhala version**: usable as a Romanized reading-comprehension test in Phase 6. |
+| FLORES+ | `openlanguagedata/flores_plus`: `dev/sin_Sinh.jsonl` (997), `devtest/sin_Sinh.jsonl` (1,012) (+ `eng_Latn`, same ids) | gated, access granted | 2026-12-29 | cc-by-sa-4.0 | Gated (auto-approve). The older `facebook/flores` repo is also gated; we use FLORES+. Fields: id, iso_639_3, iso_15924, glottocode, text, url, domain, topic, has_image, has_hyperlink, split, last_updated, variant. Phase 6 revision `678db6d4`. |
+| SinhalaMMLU | `naist-nlp/SinhalaMMLU`: 14 files `TEST/easy/*.json` | gated, access granted | 2026-12-29 | **CC BY-NC-ND 4.0** (README, "for research purposes only"; none in the card metadata) | Only the "easy" level is public (the README says to contact the authors for the rest). Each file is a list of {q_no, subject, category, question, choices (4), answer (1-4), metadata}; 1,737 questions, of which 3 in `Geography_social_science_easy_fewshot.json` are few-shot examples, so 1,734 are scored. Answers: 1: 444, 2: 465, 3: 476, 4: 352. Phase 6 revision `f59f5551`; results store item ids and scores, never question text (no redistribution). |
 
 ## Models (Phase 2)
 
@@ -54,10 +54,14 @@ paragraphs come from FineWeb-2 web text and Wikipedia; the same pages may be in 
 other models') training data, which would favour those models. The training data of Qwen and Gemma
 is not public. This is reported as a limitation, not corrected for.
 
-## Real Romanized test set
+## Real Romanized test set (Phase 6)
 
-Collected by hand from public sources; test only. Sources, dates and licence notes go here
-when collected. File: `data/romanized_real_test.txt` (not in git).
+| Name | Hub id / files | Status | Checked on | Licence | Notes |
+| --- | --- | --- | --- | --- | --- |
+| SwaBhasha transliteration test set | `deshanksuman/SwaBhasha_Transliteration_Sinhala`: `test.csv` (revision `90a1760d`) | verified | 2026-12-29 | apache-2.0 (card metadata) | 12,123 rows: `RomanizedSinhala` (as typed by people) and `Sinhala` (the same text in Sinhala script); the header starts with a BOM and has an empty third column. Mostly social-media comments, plus formal sentences that look like Wikipedia text (removed when they overlap the corpus, see `sfm.eval.realrom`). From the Swa-Bhasha work (Sumanathilaka et al., ICARC 2023). **Test only, never training.** |
+
+The hand-collected file `data/romanized_real_test.txt` planned in Phase 2 was never collected; this
+dataset replaces it.
 
 ## How these were checked
 
@@ -67,5 +71,6 @@ from huggingface_hub import HfApi
 api = HfApi()
 api.dataset_info("HuggingFaceFW/fineweb-2", files_metadata=True)  # gated flag, licence, file sizes
 api.list_repo_files("naist-nlp/SinhalaMMLU", repo_type="dataset")  # file listing
+api.dataset_info("deshanksuman/SwaBhasha_Transliteration_Sinhala").card_data  # licence: apache-2.0
 ```
 Columns were read from the parquet schema of downloaded files (`pyarrow.parquet.ParquetFile(path).schema_arrow`).

@@ -45,3 +45,14 @@ Ideas outside the current phase's done-when list. Pulled in only by a decision i
   try a repetition penalty or sampling, and count repeats in the report.
 - GGUF quality: answer BPB of each GGUF file with `llama-perplexity` on the held-out answers, to
   measure what q8_0 and Q4_K_M cost (DECISIONS #78 compares three greedy answers only).
+
+## From Phase 6
+
+- Blind human evaluation: Sinhala speakers rate pairs of answers (sft-main vs sft-gemma) without
+  knowing which model wrote them. Needs about an hour from two or three raters; the owner did not
+  take it up in Phase 6.
+- SinhalaMMLU medium and hard levels: only "easy" is public; the README says to contact the authors.
+- Few-shot multiple choice (e.g. 5-shot), and lettered options for the 8B models; Phase 6 is
+  zero-shot cloze only.
+- Real Romanized text from other sources (chat, YouTube) once collected, to check that the SwaBhasha
+  result is not one domain's.

@@ -371,6 +371,41 @@ plain texts; the metadata has the special tokens at the right ids, adds `<bos>`,
 template and the model's vocabulary size; greedy answers to three prompts. Files are pushed only if
 every check passes. All commands go through a `runner` argument so the tests run without llama.cpp.
 
+## Phase 6: evaluation harness (`sfm.eval.run`, `mc`, `realrom`, `translate`)
+
+Why: Phases 2-5 measured bits per byte, which says how well a model predicts text, not whether it
+can use it. Phase 6 adds task scores, each with a bootstrap 95% CI, under rules written before any
+run (`research/phase6_preregistration.md`).
+
+- **Multiple choice (`sfm.eval.mc`).** Belebele (Sinhala script, Romanized, English) and SinhalaMMLU,
+  zero-shot. Each option is scored as the text that follows the prompt (`" " + option`): its total
+  log-probability, tokens and bytes are stored per question, so every metric is computed later on
+  the CPU. The prediction is the option with the highest log-probability per byte (longer options
+  are not penalised for length). Lettered options ("Answer: B") were rejected: 1B base models answer
+  those at chance whatever they know. **Shared-context scoring:** the prompt (a Belebele passage,
+  ~260 tokens) is run once, its KV cache is repeated for the four options, and only the options are
+  run, ~3x fewer tokens than four full sequences. Each run first scores a few questions both ways
+  and uses the full path if they differ (a cache API change in transformers would show up here);
+  SinhalaGPT has no KV cache and always uses the full path. Tested equal on a tiny Gemma 3 (with
+  the context longer than its sliding window, and under a LoRA wrapper), and checked once on the
+  laptop with Gemma-3-270M on 40 real Belebele questions (relative difference about 2e-6).
+- **Real Romanized text (`sfm.eval.realrom`).** SwaBhasha comments typed in Romanized Sinhala, each
+  with its Sinhala-script version. Filters keep Latin-only comments with a real Sinhala version;
+  candidates are ordered by a hash of their row id; any whose Sinhala side shares a 50-character
+  window with the corpus train split is dropped (the Phase 4 audit scanner), and the first 1,000
+  left form two sets with the same ids: as typed, and in Sinhala script. Scored with the Phase 2
+  BPB code, so the numbers are comparable with earlier phases. A diagnostic, never tuned on: chrF
+  of our romanizer's output against the typed comments.
+- **Translation (`sfm.eval.translate`).** FLORES+ both ways, 5-shot with fixed dev examples, greedy,
+  one prompt per call (never padded, DECISIONS #76), cut at the first newline; chrF++ with a
+  bootstrap over sentences, recomputing corpus chrF++ from per-sentence statistics on each resample.
+- **Runner (`sfm.eval.run`).** Models and suites in `configs/eval_models.json`. One result file per
+  model x test, written atomically and pushed to `<user>/sfm-results/phase6/` at once; a rerun pulls
+  them and skips finished ones, and a model with nothing left is not even loaded. With two GPUs the
+  models are split round-robin into two child processes (one per GPU, `CUDA_VISIBLE_DEVICES`), as in
+  Phases 4-5. `report` reads whatever exists and writes tables, paired comparisons and the accuracy
+  chart (chance and most-common-answer lines) to `phase6/summary/`.
+
 ## Audit: test-set contamination (`sfm.eval.contamination`)
 
 Why: SinhalaGPT trained on the whole train split with no eval-text filter, and the CPT mixes checked
