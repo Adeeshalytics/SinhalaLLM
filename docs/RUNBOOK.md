@@ -155,6 +155,22 @@ Needs Phase 4 `main` finished. Three notebooks; only the second uses GPU quota (
    `pushed: https://huggingface.co/pavithadeesha/sfm-gemma3-1b-si-it-GGUF`. If it prints
    `CHECKS FAILED`, nothing was pushed: paste the output to Claude.
 
+## Phase 6: evaluation
+Needs Phase 5 finished. Two notebooks; only the first uses GPU quota. Every finished model x test is
+saved to the Hub at once, so a run that stops (time or quota) loses at most the test in progress:
+run the same notebook again and it continues.
+1. **Accuracy, week 1 (GPU, about 40 minutes):** import `notebooks/06_eval.ipynb`, Accelerator
+   **GPU T4 x2**, Internet **On**, secrets attached. Leave `STEP = "week1"`. **Save & Run All.**
+   Output lines start with `[gpu0]` or `[gpu1]`. Done when the last cell shows the accuracy tables
+   and chart. Paste the whole output to Claude.
+2. **Real Romanized comments (CPU, no GPU quota, about 2-3 hours):** import
+   `notebooks/06a_realrom.ipynb`, Accelerator **None**, Internet **On**, secrets attached,
+   **Save & Run All**. It can run at the same time as step 1. Done when it prints the tables and
+   `done in ... min`. Paste the output to Claude.
+3. **Week 2, after the weekly GPU quota resets (about 3 hours of GPU):** open `06_eval.ipynb`
+   again, set `STEP = "week2"`, **Save & Run All**. It scores Llama-3-8B, SinLlama and
+   SinhalaGPT, then FLORES+ translation for the four 1B models. If it stops, run it again.
+
 ## Local machine (optional)
 ```powershell
 make venv

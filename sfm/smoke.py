@@ -288,6 +288,49 @@ def stage_sft(workdir: Path) -> dict:
     }
 
 
+def stage_eval(workdir: Path) -> dict:
+    """Phase 6: real Romanized sets from a fake CSV, multiple-choice scoring (tiny Gemma 3), the report."""
+    import csv
+    import importlib.util
+    import random
+
+    from sfm.eval import realrom
+    from sfm.eval import run as er
+
+    texts = [d["text"] for d in fixtures.read_jsonl(workdir / "fixture.jsonl") if d["kind"] == "clean_si"]
+    words = " ".join(texts).split()
+    rows = []
+    for i in range(40):
+        si = " ".join(random.Random(i).sample(words, 14))
+        rows.append([f"mama ada gedara giya kiyala number {i} liyanawa", si, ""])
+    path = workdir / "realrom.csv"
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        csv.writer(f).writerows([["RomanizedSinhala", "Sinhala", ""], *rows])
+    corpus = [("doc", texts[0])]
+    m = realrom.build(path, workdir / "realrom", corpus, n=10)
+    result = {"realrom_sets": {k: v["n"] for k, v in m["sets"].items()}}
+    if importlib.util.find_spec("torch") and importlib.util.find_spec("transformers"):
+        from sfm.eval import mc
+
+        def enc(t: str) -> list[int]:
+            return [3 + (ord(c) % 60) for c in t]
+
+        items = [
+            {"id": f"s/{i}", "answer": i % 4, "context": texts[i][:300], "choices": words[4 * i : 4 * i + 4]}
+            for i in range(6)
+        ]
+        res = mc.score_items(fixtures.tiny_gemma3(64), enc, items, prefix_id=2, max_len=128, method="auto")
+        assert res["method"] == "cache", res["method_check"]
+        for name in ("gemma-3-1b-pt", "cpt-main"):
+            out = workdir / "results" / "phase6" / "mc" / name / "belebele_sin_Sinh.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps({"model": name, "task": "belebele_sin_Sinh", **res}), encoding="utf-8")
+        summary = er.report(workdir / "results")
+        assert summary["mc"]["belebele_sin_Sinh"]["pairs"][0]["delta"] == 0.0
+        result["mc_method"] = res["method"]
+    return result
+
+
 STAGES = [
     ("fixture", stage_fixture),
     ("corpus", stage_corpus),
@@ -295,6 +338,7 @@ STAGES = [
     ("gpt", stage_gpt),
     ("cpt", stage_cpt),
     ("sft", stage_sft),
+    ("eval", stage_eval),
 ]
 
 

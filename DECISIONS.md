@@ -582,3 +582,45 @@ Each entry: date, decision, reason. Newest at the bottom.
     and Q4_K_M a shorter, different one. What quantization costs is not measured beyond these
     three prompts (BACKLOG).
 
+## Phase 6: evaluation
+
+79. **Scope and order (approved by the owner on 2026-12-29).** All earlier evidence is BPB; Phase 6
+    adds task scores. Week 1 (about 1.4 GPU hours left, the owner's estimate to confirm in Kaggle):
+    zero-shot multiple-choice accuracy for the four 1B models (gemma-3-1b-pt, cpt-main, sft-gemma,
+    sft-main) on Belebele `sin_Sinh`, `sin_Latn`, `eng_Latn` (control) and SinhalaMMLU; on the CPU
+    (no quota): BPB on real Romanized comments (#81). Week 2: the same accuracy tests for
+    Llama-3-8B, SinLlama and SinhalaGPT, and FLORES+ translation (#83). The blind human evaluation
+    of the brief is left out: the owner did not take up the offer of a rating hour (BACKLOG). The
+    rules were written down before any run: `research/phase6_preregistration.md`. Design:
+    `docs/superpowers/specs/2026-12-29-phase6-eval-design.md`.
+80. **Multiple choice is scored by log-likelihood, not by letter.** Each option is the continuation
+    `" " + option` of a fixed English-label prompt; the primary metric picks the highest
+    log-probability per UTF-8 byte, the secondary the highest total. Lettered options were rejected
+    because 1B base models answer them at chance whatever they know, which would measure the answer
+    format, not Sinhala. Four full sequences per question would cost about 2.6M tokens per model,
+    about 33 minutes on a T4 at the ~1,300 tokens/s measured in Phase 4 BPB scoring, too slow for
+    the week's quota; the prompt is therefore run once and its KV cache repeated for the four
+    options. Every run checks this against full sequences on its first 4 questions (relative
+    tolerance 0.002) and falls back to full sequences on a mismatch or an error. transformers 5.x
+    renamed the cache argument from `past_key_values` to `cache`; both are supported.
+81. **Real Romanized text: SwaBhasha, test-only.** The hand-collected set planned in Phase 2 was
+    never collected. `deshanksuman/SwaBhasha_Transliteration_Sinhala` (`test.csv`, Apache-2.0) has
+    12,123 texts typed in Romanized Sinhala by people, each with its Sinhala-script version: real
+    Singlish, unlike Belebele `sin_Latn` (formal FLORES text). 6,492 pass the filters (Latin-only,
+    a Sinhala version of at least 50 characters and 95% Sinhala letters, duplicates dropped). Some
+    rows are formal sentences that look like Sinhala Wikipedia, which is in the training corpus, so
+    every candidate's Sinhala side is scanned against the corpus train split and overlapping ones
+    are dropped before the 1,000 are taken; the count is reported. The set answers part (c) of the
+    research question on real text: the Romanized-share ablations (0/10/15/20%) are scored on it.
+    The romanizer agreement (chrF of our romanizer against the typed text) is a diagnostic only;
+    the romanizer is not changed on this test data.
+82. **SinhalaMMLU: CC BY-NC-ND 4.0, easy level only.** The licence is in the dataset README, not
+    the card metadata; research evaluation is allowed, so results store item ids and scores, never
+    question text. Only the 14 "easy" files are public (1,734 questions scored, the 3-question
+    few-shot file excluded). The paper's results cover all levels, so our numbers are not
+    comparable with its table.
+83. **Translation protocol.** FLORES+ devtest, 300 sentences per direction (chosen by an id hash),
+    5-shot with fixed dev examples, greedy, one prompt per call, cut at the first newline,
+    chrF++ with a bootstrap over sentences. Few-shot because 1B base models are not expected to follow a
+    zero-shot instruction; the same prompt for the chat models, so all models see identical input.
+
