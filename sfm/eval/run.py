@@ -311,6 +311,10 @@ def run(
         pull_results(hf_user, token, work)
         fetch_benchmarks(p["data"], token, ("belebele", "sinhala_mmlu") if kind == "mc" else ("flores_plus",))
     left = todo(specs, tasks, p["res"], kind)
+    if pull and any(s.get("dtype") == "4bit" or s.get("adapter") for s, _ in left):
+        from sfm.env import ensure_packages
+
+        ensure_packages({"bitsandbytes": "bitsandbytes>=0.46.1", "peft": "peft>=0.13"})
     if not left:
         print(f"[eval] {kind}: every model x task already has a result")
         return {s["name"]: {"done": True, "left": []} for s in specs}
