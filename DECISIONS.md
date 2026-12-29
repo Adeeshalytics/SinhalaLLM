@@ -624,3 +624,33 @@ Each entry: date, decision, reason. Newest at the bottom.
     chrF++ with a bootstrap over sentences. Few-shot because 1B base models are not expected to follow a
     zero-shot instruction; the same prompt for the chat models, so all models see identical input.
 
+
+## Phase 6 results (week 1: multiple choice for the four 1B models)
+
+84. **Two more reference lines, added after the first run.** The pre-registered lines are chance
+    (25%) and always giving the most common answer. Looking at the first results, always choosing
+    the longest option (in UTF-8 bytes) scores 29.2% on SinhalaMMLU, above every model; on
+    Belebele it scores 23–26%. The report now also gives the longest-option and shortest-option
+    rules (`option_length_rates` in `sfm/eval/run.py`), and the chart's dotted line is the best of
+    the three simple rules. These lines are labelled as added afterwards; no hypothesis is decided
+    by them. The report also gives each model's share of predictions per option number: 22–28% for
+    every model and test, so no model is just repeating one option number.
+85. **Week-1 results** (`research/results/phase6/summary/tables.md`; 16 model × test runs on
+    Kaggle, all with the cached-prompt scoring: the check against full sequences differed by at
+    most 4.7e-6 relative; 28.2 minutes on two T4s). Against the pre-registered rules:
+    - H1 (Belebele Sinhala script, cpt-main vs gemma-3-1b-pt): +1.6 points, 95% CI −0.8 to +4.0.
+      No difference shown. All four models are above chance (31.0–33.6%).
+    - H2 (Belebele Romanized): +0.6, CI −2.4 to +3.7. No difference shown; every model's interval
+      contains 25%, so none is distinguishable from chance.
+    - H3 (SinhalaMMLU): +2.1, CI +0.1 to +4.2, an improvement by the pre-registered rule, but a
+      weak one: the lower end is near zero, there is no multiple-comparison correction, and both
+      CPT models (28.4%, 28.3%) are below the longest-option rule (29.2%, #84).
+    - H4 (sft-main vs sft-gemma): Sinhala script +1.3 (CI −0.8 to +3.3), Romanized −0.6 (−3.1 to
+      +2.3), SinhalaMMLU +2.0 (+0.1 to +3.8). One of three improves, with the same caveat as H3.
+    - H5 (Belebele English control): −3.1 points (CI −5.1 to −1.1), a loss, as allowed for in
+      advance; after SFT the gap is −2.1 (−3.9 to −0.3). It agrees in direction with the English
+      test-set BPB (+2.4%, #63).
+    - H6–H8 wait for notebook 06a (real Romanized BPB) and week 2 (translation).
+    The 29% (Sinhala) and 38% (Romanized) BPB gains of CPT (#63) do not show up as accuracy gains
+    on these 4-way tests at 1B scale. This is the known risk stated in the pre-registration: the
+    accuracy tests sit too close to chance to separate the models.
