@@ -1,0 +1,30 @@
+{
+  "_comment": "Phase 6 models (DECISIONS.md #79). '{hf_user}' is replaced by the HF_USER secret. Fields as in configs/models.json (sfm.eval.models). Suites name the models each notebook run scores.",
+  "models": {
+    "gemma-3-1b-pt": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32"},
+    "cpt-main": {"repo_id": "{hf_user}/sfm-gemma3-1b-si", "dtype": "float32", "_note": "Gemma-3-1B + the CPT main adapter, merged in fp32 (Phase 5, DECISIONS #73)"},
+    "sft-gemma": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "adapter": "{hf_user}/sfm-sft-sft-gemma"},
+    "sft-main": {"repo_id": "{hf_user}/sfm-gemma3-1b-si-it", "dtype": "float32", "_note": "the merged chat model"},
+    "cpt-abl-base": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "adapter": "{hf_user}/sfm-cpt-abl-base"},
+    "cpt-abl-base-s2": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "adapter": "{hf_user}/sfm-cpt-abl-base-s2"},
+    "cpt-abl-ro0": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "adapter": "{hf_user}/sfm-cpt-abl-ro0"},
+    "cpt-abl-ro10": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "adapter": "{hf_user}/sfm-cpt-abl-ro10"},
+    "cpt-abl-ro20": {"repo_id": "google/gemma-3-1b-pt", "dtype": "float32", "adapter": "{hf_user}/sfm-cpt-abl-ro20"},
+    "llama-3-8b": {"repo_id": "unsloth/llama-3-8b", "dtype": "4bit"},
+    "sinllama": {
+      "repo_id": "unsloth/llama-3-8b",
+      "dtype": "4bit",
+      "tokenizer": "polyglots/Extended-Sinhala-LLaMA",
+      "resize_vocab": 139336,
+      "adapter": "polyglots/SinLlama_v01",
+      "low_memory_adapter": true
+    },
+    "sinhalagpt": {"kind": "sfm-gpt", "repo_id": "{hf_user}/sfm-sinhalagpt"}
+  },
+  "suites": {
+    "mc_week1": ["gemma-3-1b-pt", "cpt-main", "sft-gemma", "sft-main"],
+    "mc_week2": ["llama-3-8b", "sinllama", "sinhalagpt"],
+    "translate": ["gemma-3-1b-pt", "cpt-main", "sft-gemma", "sft-main"],
+    "realrom": ["gemma-3-1b-pt", "cpt-main", "cpt-abl-ro0", "cpt-abl-ro10", "cpt-abl-base", "cpt-abl-ro20", "cpt-abl-base-s2", "sft-gemma", "sft-main"]
+  }
+}
