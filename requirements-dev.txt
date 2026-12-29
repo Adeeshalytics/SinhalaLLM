@@ -12,3 +12,5 @@ transformers>=4.56
 # >= 0.22 because older peft raises on the old torchao preinstalled on Kaggle, 0.22 only warns)
 peft>=0.22
 accelerate>=1.0
+# Phase 6 (chrF++ for translation, romanizer agreement)
+sacrebleu>=2.4
