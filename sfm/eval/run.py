@@ -398,6 +398,28 @@ def majority_rate(rows: list[dict]) -> float:
     return round(max(c.values()) / len(rows), 4) if rows else 0.0
 
 
+def option_length_rates(rows: list[dict]) -> dict:
+    """Accuracy of always choosing the longest or the shortest option (UTF-8 bytes; ties -> lowest number).
+
+    Added after the first run (DECISIONS #84): not a pre-registered reference line.
+    """
+    if not rows:
+        return {"longest": 0.0, "shortest": 0.0}
+    longest = sum(max(range(len(r["n_bytes"])), key=lambda i: (r["n_bytes"][i], -i)) == r["answer"] for r in rows)
+    shortest = sum(min(range(len(r["n_bytes"])), key=lambda i: (r["n_bytes"][i], i)) == r["answer"] for r in rows)
+    return {"longest": round(longest / len(rows), 4), "shortest": round(shortest / len(rows), 4)}
+
+
+def prediction_share(rows: list[dict], norm: str = "byte") -> list[float]:
+    """Share of the items on which each option number is the model's prediction (position bias)."""
+    from sfm.eval import mc
+
+    counts = [0, 0, 0, 0]
+    for r in rows:
+        counts[mc.pick(r["logprob"], r["n_bytes"], norm)] += 1
+    return [round(c / len(rows), 4) for c in counts] if rows else counts
+
+
 def mc_tables(tree: dict) -> dict:
     from sfm.eval import mc
     from sfm.eval.stats import bootstrap_mean, paired_mean_delta
@@ -406,11 +428,14 @@ def mc_tables(tree: dict) -> dict:
     for task in [t for t in mc.TASKS if t in tree]:
         res = tree[task]
         any_rows = next(iter(res.values()))["rows"]
-        t = {"chance": CHANCE, "majority": majority_rate(any_rows), "models": {}, "pairs": []}
+        t = {"chance": CHANCE, "majority": majority_rate(any_rows), **option_length_rates(any_rows)}
+        t["best_simple"] = max(t["majority"], t["longest"], t["shortest"])
+        t["models"], t["pairs"] = {}, []
         for name, r in res.items():
             t["models"][name] = {
                 "acc_byte": bootstrap_mean(mc.correct(r["rows"], "byte")),
                 "acc_sum": bootstrap_mean(mc.correct(r["rows"], "sum")),
+                "pred_share": prediction_share(r["rows"]),
                 "method": r.get("method"),
             }
         for a, b in PAIRS:
@@ -468,12 +493,16 @@ def tables_md(summary: dict) -> str:
             "## Multiple choice, zero-shot, accuracy % (95% CI)",
             "",
             "Primary: the option with the highest log-likelihood per byte. Chance is 25%.",
+            "Simple rules that use no model: always the most common answer (pre-registered), and always",
+            "the longest or the shortest option (added after the first run, DECISIONS #84).",
             "",
         ]
         for task, t in summary["mc"].items():
             lines += [
-                f"### {TASK_LABEL[task]} (n = {next(iter(t['models'].values()))['acc_byte']['n']}; "
-                f"always the most common answer: {_pct(t['majority'])}%)",
+                f"### {TASK_LABEL[task]} (n = {next(iter(t['models'].values()))['acc_byte']['n']})",
+                "",
+                f"Simple rules: most common answer {_pct(t['majority'])}%, longest option {_pct(t['longest'])}%, "
+                f"shortest option {_pct(t['shortest'])}%.",
                 "",
                 "| model | accuracy (per byte) | 95% CI | accuracy (total) |",
                 "|---|---:|---|---:|",
@@ -541,7 +570,7 @@ def plot_mc(mc_summary: dict, path: Path) -> None:
         hi = [100 * t["models"][m]["acc_byte"]["ci"][1] - a for a, m in zip(acc, names, strict=True)]
         ax.barh(y, acc, height=0.6, color=BLUE, xerr=[lo, hi], error_kw={"ecolor": INK2, "lw": 1, "capsize": 2})
         ax.axvline(100 * CHANCE, color=INK, lw=1, ls="--")
-        ax.axvline(100 * t["majority"], color=INK2, lw=1, ls=":")
+        ax.axvline(100 * t["best_simple"], color=INK2, lw=1, ls=":")
         ax.set_yticks(y, names, fontsize=9, color=INK)
         ax.set_xlim(0, max(acc + [40]) * 1.2)
         ax.set_title(TASK_LABEL[task], fontsize=10, color=INK, loc="left")
@@ -553,7 +582,7 @@ def plot_mc(mc_summary: dict, path: Path) -> None:
         ax.set_xlabel("accuracy %", fontsize=8.5, color=INK2)
     fig.suptitle(
         "Phase 6: zero-shot multiple-choice accuracy with 95% CIs\n"
-        "dashed line: chance (25%); dotted line: always giving the most common answer",
+        "dashed line: chance (25%); dotted line: the best simple rule (most common answer, longest or shortest option)",
         x=0.01,
         ha="left",
         fontsize=11,

@@ -124,3 +124,15 @@ def test_report_realrom_and_translate(tmp_path):
     assert s["translate"]["eng-sin"]["pairs"][0]["delta"] == 0.0
     md = (res / "summary" / "tables.md").read_text(encoding="utf-8")
     assert "Real Romanized" in md and "chrF++" in md
+
+
+def test_option_length_rates_and_prediction_share():
+    rows = [
+        {"answer": 2, "n_bytes": [3, 5, 9, 4], "logprob": [-1.0, -9.0, -9.0, -9.0]},
+        {"answer": 0, "n_bytes": [2, 6, 6, 3], "logprob": [-9.0, -1.0, -9.0, -9.0]},
+    ]
+    assert er.option_length_rates(rows) == {"longest": 0.5, "shortest": 0.5}  # ties: lowest option number
+    assert er.prediction_share(rows) == [0.5, 0.5, 0.0, 0.0]
+    t = er.mc_tables({"belebele_sin_Sinh": {"m": {"rows": rows}}})["belebele_sin_Sinh"]
+    assert t["longest"] == 0.5 and t["best_simple"] == 0.5
+    assert t["models"]["m"]["pred_share"] == [0.5, 0.5, 0.0, 0.0]
