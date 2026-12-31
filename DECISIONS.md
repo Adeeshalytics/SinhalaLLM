@@ -690,3 +690,18 @@ Each entry: date, decision, reason. Newest at the bottom.
     - SinhalaGPT (16.8M parameters) is at chance on every test.
     - Belebele Romanized: every model, the 8B ones included, has an interval that contains 25%.
       Formal text in Latin script defeats all of them.
+89. **Real Romanized results (notebook 06a, commit `3474ec6`, 237.7 minutes on the Kaggle CPU).**
+    All 6,492 candidates were scanned; 5,011 (77%) share a 50-character window with the corpus,
+    so the set is the first 1,000 of the clean texts (short of n: 0). Our romanizer agrees with the
+    typed spellings at chrF 71.47 (lowercased). Against the pre-registered rules:
+    - H6 (cpt-abl-base, 15% synthetic Romanized, vs cpt-abl-ro0, 0%): real Romanized BPB −18.6%
+      (BPB difference −0.639 to −0.593). Lower BPB. The seed gap is −0.2%, so it also passes #64b.
+    - H7 (cpt-main vs gemma-3-1b-pt): −30.2% (−1.098 to −1.043). Lower BPB.
+    Added after the run, descriptive: the adjacent steps of the Romanized share (10% → 15% −1.8%,
+    15% → 20% −1.4%), cpt-main vs cpt-abl-base (100M vs 20M tokens), SFT vs its start model, and
+    each model's extra total bits for the texts in Roman letters against the same texts in Sinhala
+    script (`script_gap_table` and `total_nll_ratio`). On Sinhala script the Romanized share costs
+    +1.7%, +2.3% and +3.4% (10%, 15%, 20% vs 0%; seed gap −0.4%). The script gap is 41% for Gemma,
+    56% after CPT without Romanized data and 24% with 15%. The test texts themselves stay on the Hub
+    (`sfm-results/phase6/realrom/sets`); git holds the manifest, the overlap scan and the per-text
+    scores.

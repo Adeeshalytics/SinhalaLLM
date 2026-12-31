@@ -1,0 +1,26 @@
+{
+ "sources": {
+  "repo": "deshanksuman/SwaBhasha_Transliteration_Sinhala",
+  "revision": "90a1760de91b31f79848f5292a0f0b3670c40a0c",
+  "rows": 12123,
+  "kept_after_filters": 6492,
+  "scanned": 6492,
+  "overlapping": 5011,
+  "short_of_n": 0,
+  "corpus_checked": true
+ },
+ "sets": {
+  "real_romanized": {
+   "n": 1000,
+   "chars": 92536,
+   "bytes": 92549,
+   "sha256": "0ec7c825679e40c86b02dda95608dfa7abb27c03b67a392e021cf124210f021b"
+  },
+  "real_romanized_sinhala": {
+   "n": 1000,
+   "chars": 80822,
+   "bytes": 216718,
+   "sha256": "c60bf6b3f0fef551b24d9e0f582eb2502b53371035436292e85616efea1462bd"
+  }
+ }
+}
