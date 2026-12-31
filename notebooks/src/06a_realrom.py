@@ -4,9 +4,9 @@
 # **Kaggle settings:** Accelerator **None**, Internet **On**, secrets `HF_TOKEN` and `HF_USER`
 # attached. **Needs:** notebooks 04 and 05 finished (the models it scores).
 #
-# Builds the real Romanized test sets from SwaBhasha comments typed by people (test-only), drops
-# any comment whose Sinhala version shares text with the training corpus, and scores bits per
-# byte on the comments as typed and in Sinhala script for Gemma-3-1B, the continued-pretraining
+# Builds the real Romanized test sets from SwaBhasha texts typed by people (test-only), drops
+# any text whose Sinhala version shares text with the training corpus, and scores bits per
+# byte on the texts as typed and in Sinhala script for Gemma-3-1B, the continued-pretraining
 # models with 0%, 10%, 15% and 20% synthetic Romanized text, and the two instruction-tuned models.
 # This answers whether synthetic Romanized training helps on real Singlish. Runs on the CPU, so
 # it costs no GPU quota. Expected time: about 2-3 hours; if the session stops, run it again and it

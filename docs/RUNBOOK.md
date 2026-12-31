@@ -163,7 +163,7 @@ run the same notebook again and it continues.
    **GPU T4 x2**, Internet **On**, secrets attached. Leave `STEP = "week1"`. **Save & Run All.**
    Output lines start with `[gpu0]` or `[gpu1]`. Done when the last cell shows the accuracy tables
    and chart. Paste the whole output to Claude.
-2. **Real Romanized comments (CPU, no GPU quota, about 2-3 hours):** import
+2. **Real Romanized text (CPU, no GPU quota, about 2-3 hours):** import
    `notebooks/06a_realrom.ipynb`, Accelerator **None**, Internet **On**, secrets attached,
    **Save & Run All**. It can run at the same time as step 1. Done when it prints the tables and
    `done in ... min`. Paste the output to Claude.

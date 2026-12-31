@@ -389,13 +389,14 @@ run (`research/phase6_preregistration.md`).
   SinhalaGPT has no KV cache and always uses the full path. Tested equal on a tiny Gemma 3 (with
   the context longer than its sliding window, and under a LoRA wrapper), and checked once on the
   laptop with Gemma-3-270M on 40 real Belebele questions (relative difference about 2e-6).
-- **Real Romanized text (`sfm.eval.realrom`).** SwaBhasha comments typed in Romanized Sinhala, each
-  with its Sinhala-script version. Filters keep Latin-only comments with a real Sinhala version;
-  candidates are ordered by a hash of their row id; any whose Sinhala side shares a 50-character
+- **Real Romanized text (`sfm.eval.realrom`).** SwaBhasha texts typed in Romanized Sinhala by people
+  (Wikipedia-style sentences and social-media comments), each with its Sinhala-script version.
+  Filters keep Latin-only texts with a real Sinhala version; candidates are ordered by a hash of
+  their row id; every candidate's Sinhala side is scanned and any that shares a 50-character
   window with the corpus train split is dropped (the Phase 4 audit scanner), and the first 1,000
-  left form two sets with the same ids: as typed, and in Sinhala script. Scored with the Phase 2
+  left (or every clean one down to 300, DECISIONS #86) form two sets with the same ids: as typed, and in Sinhala script. Scored with the Phase 2
   BPB code, so the numbers are comparable with earlier phases. A diagnostic, never tuned on: chrF
-  of our romanizer's output against the typed comments.
+  of our romanizer's output against the typed texts.
 - **Translation (`sfm.eval.translate`).** FLORES+ both ways, 5-shot with fixed dev examples, greedy,
   one prompt per call (never padded, DECISIONS #76), cut at the first newline; chrF++ with a
   bootstrap over sentences, recomputing corpus chrF++ from per-sentence statistics on each resample.

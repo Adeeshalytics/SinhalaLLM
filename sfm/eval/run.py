@@ -2,7 +2,7 @@
 
   mc         multiple-choice accuracy (Belebele sin_Sinh / sin_Latn / eng_Latn, SinhalaMMLU), sfm.eval.mc
   translate  FLORES+ English <-> Sinhala, chrF++, sfm.eval.translate
-  realrom    BPB on real Romanized comments and the same comments in Sinhala script, sfm.eval.realrom
+  realrom    BPB on real Romanized text and the same texts in Sinhala script, sfm.eval.realrom
   report     tables, comparisons with paired bootstrap CIs, chart -> <results>/phase6/summary
 
 Results go to `<work>/results/phase6/` and, after every finished model x task, to the Hub dataset
@@ -520,7 +520,7 @@ def tables_md(summary: dict) -> str:
                     )
             lines.append("")
     if summary["realrom"]:
-        lines += ["## Real Romanized comments: bits per byte (lower is better)", ""]
+        lines += ["## Real Romanized text: bits per byte (lower is better)", ""]
         for s, t in summary["realrom"].items():
             lines += [f"### {s}", "", "| model | BPB |", "|---|---:|"] + [
                 f"| {m} | {v:.4f} |" for m, v in t["models"].items()
