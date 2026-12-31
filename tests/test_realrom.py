@@ -62,11 +62,47 @@ def test_build_sets_share_ids_and_skip_overlap(tmp_path):
     assert again["sets"] == m["sets"]  # deterministic
 
 
+def _rows(k):
+    import random
+
+    words = SI.replace(",", "").split()
+    return [
+        (f"mama ada ude gedara giya number {i} kiyala", " ".join(random.Random(i).sample(words, len(words))))
+        for i in range(k)
+    ]
+
+
+def test_build_scans_every_candidate(tmp_path):
+    # Kaggle, 2026-12-31: 78% of the first 1.5n candidates overlapped the corpus, so a pool of 1.5n was too small
+    p = tmp_path / "test.csv"
+    _write_csv(p, _rows(30))
+    cands = realrom.candidates(realrom.read_pairs(p))
+    docs = [(f"d{i}", c["sinhala"]) for i, c in enumerate(cands[:20])]
+    m = realrom.build(p, tmp_path / "out", corpus_docs=docs, n=10, min_n=5)
+    ids = [x["id"] for x in load_sets(tmp_path / "out")["real_romanized"]]
+    assert len(ids) == 10 and not set(ids) & {c["id"] for c in cands[:20]}
+    assert m["sources"]["scanned"] == 30 and m["sources"]["overlapping"] >= 20 and m["sources"]["short_of_n"] == 0
+
+
+def test_build_short_of_n_uses_every_clean_comment(tmp_path):
+    p = tmp_path / "test.csv"
+    _write_csv(p, _rows(30))
+    cands = realrom.candidates(realrom.read_pairs(p))
+    docs = [(f"d{i}", c["sinhala"]) for i, c in enumerate(cands[:24])]
+    m = realrom.build(p, tmp_path / "out", corpus_docs=docs, n=10, min_n=5)
+    n_clean = 30 - m["sources"]["overlapping"]
+    assert 5 <= n_clean < 10 and m["sources"]["short_of_n"] == 10 - n_clean
+    assert len(load_sets(tmp_path / "out")["real_romanized"]) == n_clean
+
+
 def test_build_needs_enough_clean(tmp_path):
     p = tmp_path / "test.csv"
-    _write_csv(p, [("mama ada ude gedara giya bus eke nagarayata", SI)])
+    _write_csv(p, _rows(30))
+    cands = realrom.candidates(realrom.read_pairs(p))
+    docs = [(f"d{i}", c["sinhala"]) for i, c in enumerate(cands[:28])]
     with pytest.raises(ValueError):
-        realrom.build(p, tmp_path / "out", n=5)
+        realrom.build(p, tmp_path / "out", corpus_docs=docs, n=10, min_n=5)
+    assert (tmp_path / "out" / "overlap.json").exists()  # the scan is kept even when the build fails
 
 
 def test_bootstrap_helpers():
