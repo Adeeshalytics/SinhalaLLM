@@ -105,3 +105,78 @@ Simple rules: most common answer 27.4%, longest option 29.2%, shortest option 22
 | cpt-main vs sinllama | -7.3 | -9.7 to -5.0 |
 | cpt-main vs llama-3-8b | -0.2 | -2.5 to +2.0 |
 | cpt-main vs sinhalagpt | +1.7 | -0.6 to +3.9 |
+
+## Real Romanized text: bits per byte (lower is better)
+
+### real_romanized
+
+| model | BPB |
+|---|---:|
+| gemma-3-1b-pt | 3.5428 |
+| cpt-abl-ro0 | 3.3145 |
+| cpt-abl-ro10 | 2.7469 |
+| cpt-abl-base | 2.6987 |
+| cpt-abl-base-s2 | 2.6924 |
+| cpt-abl-ro20 | 2.6620 |
+| cpt-main | 2.4725 |
+| sft-gemma | 3.0967 |
+| sft-main | 2.4987 |
+
+| comparison | relative change | 95% CI of the BPB difference |
+|---|---:|---|
+| cpt-main vs gemma-3-1b-pt | -30.2% | -1.0979 to -1.0434 |
+| cpt-abl-ro10 vs cpt-abl-ro0 | -17.1% | -0.5899 to -0.5457 |
+| cpt-abl-base vs cpt-abl-ro0 | -18.6% | -0.6394 to -0.5928 |
+| cpt-abl-ro20 vs cpt-abl-ro0 | -19.7% | -0.6766 to -0.6283 |
+| cpt-abl-base-s2 vs cpt-abl-base | -0.2% | -0.0094 to -0.0032 |
+| sft-main vs sft-gemma | -19.3% | -0.6136 to -0.5825 |
+| cpt-abl-base vs cpt-abl-ro10 | -1.8% | -0.0522 to -0.0444 |
+| cpt-abl-ro20 vs cpt-abl-base | -1.4% | -0.0401 to -0.0329 |
+| cpt-main vs cpt-abl-base | -8.4% | -0.2351 to -0.2177 |
+| sft-main vs cpt-main | +1.1% | +0.0233 to +0.0291 |
+| sft-gemma vs gemma-3-1b-pt | -12.6% | -0.4670 to -0.4253 |
+
+### real_romanized_sinhala
+
+| model | BPB |
+|---|---:|
+| gemma-3-1b-pt | 1.0698 |
+| cpt-abl-ro0 | 0.9064 |
+| cpt-abl-ro10 | 0.9218 |
+| cpt-abl-base | 0.9270 |
+| cpt-abl-base-s2 | 0.9231 |
+| cpt-abl-ro20 | 0.9374 |
+| cpt-main | 0.8362 |
+| sft-gemma | 1.0707 |
+| sft-main | 0.8304 |
+
+| comparison | relative change | 95% CI of the BPB difference |
+|---|---:|---|
+| cpt-main vs gemma-3-1b-pt | -21.8% | -0.2408 to -0.2266 |
+| cpt-abl-ro10 vs cpt-abl-ro0 | +1.7% | +0.0143 to +0.0166 |
+| cpt-abl-base vs cpt-abl-ro0 | +2.3% | +0.0194 to +0.0217 |
+| cpt-abl-ro20 vs cpt-abl-ro0 | +3.4% | +0.0296 to +0.0323 |
+| cpt-abl-base-s2 vs cpt-abl-base | -0.4% | -0.0050 to -0.0028 |
+| sft-main vs sft-gemma | -22.4% | -0.2469 to -0.2343 |
+| cpt-abl-base vs cpt-abl-ro10 | +0.6% | +0.0041 to +0.0062 |
+| cpt-abl-ro20 vs cpt-abl-base | +1.1% | +0.0093 to +0.0115 |
+| cpt-main vs cpt-abl-base | -9.8% | -0.0942 to -0.0877 |
+| sft-main vs cpt-main | -0.7% | -0.0087 to -0.0030 |
+| sft-gemma vs gemma-3-1b-pt | +0.1% | -0.0015 to +0.0031 |
+
+### Romanized vs Sinhala script, the same texts
+
+Extra total bits a model needs for the texts as typed in Roman letters, compared with the same
+texts in Sinhala script (paired over texts; added after the first run, DECISIONS #89).
+
+| model | extra bits | 95% CI |
+|---|---:|---|
+| gemma-3-1b-pt | +41.4% | +39.1% to +43.8% |
+| cpt-abl-ro0 | +56.2% | +53.5% to +58.8% |
+| cpt-abl-ro10 | +27.2% | +25.7% to +28.8% |
+| cpt-abl-base | +24.3% | +22.8% to +25.8% |
+| cpt-abl-base-s2 | +24.6% | +23.1% to +26.0% |
+| cpt-abl-ro20 | +21.3% | +19.9% to +22.7% |
+| cpt-main | +26.3% | +24.8% to +27.8% |
+| sft-gemma | +23.5% | +21.9% to +25.2% |
+| sft-main | +28.5% | +26.8% to +30.2% |

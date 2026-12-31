@@ -49,6 +49,19 @@ def paired_bpb_delta(
     }
 
 
+def total_nll_ratio(
+    nll_a: list[float], nll_b: list[float], n_boot: int = 2000, seed: int = 0, alpha: float = 0.05
+) -> dict:
+    """sum(b) / sum(a) for the same texts written two ways (a ratio of total bits), paired bootstrap CI."""
+    a, b = np.asarray(nll_a, dtype=float), np.asarray(nll_b, dtype=float)
+    if len(a) != len(b) or not len(a):
+        raise ValueError("paired comparison needs the same, non-empty list of texts")
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(a), size=(n_boot, len(a)))
+    lo, hi = np.quantile(b[idx].sum(1) / a[idx].sum(1), [alpha / 2, 1 - alpha / 2])
+    return {"ratio": round(float(b.sum() / a.sum()), 4), "ci": [round(float(lo), 4), round(float(hi), 4)], "n": len(a)}
+
+
 def bootstrap_mean(x: list[float], n_boot: int = 2000, seed: int = 0, alpha: float = 0.05) -> dict:
     """Mean of per-item scores (accuracy: 0/1) with a percentile bootstrap CI."""
     a = np.asarray(x, dtype=float)
