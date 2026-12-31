@@ -666,3 +666,27 @@ Each entry: date, decision, reason. Newest at the bottom.
     sentences (Sinhala Wikipedia is in our corpus) and social-media comments, not mainly comments
     as #81 and the Phase 6 docs first said. The clean set therefore leans towards comments and
     sentences that are not in our corpus. Docs now say "texts", not "comments".
+87. **sacrebleu's dependencies are installed explicitly.** The notebooks install
+    `requirements-dev.txt` with `--no-deps`, so on Kaggle sacrebleu was present without
+    `portalocker`. Week 2 translation crashed at scoring, after the first two models had generated
+    their translations (the generations were not saved), and the 06a rerun crashed at the
+    romanizer agreement, after the corpus scan. sacrebleu's own dependencies are now in
+    `requirements-dev.txt`, and `require_sacrebleu()` (`sfm/eval/run.py`) installs and imports it
+    before any model is loaded or any corpus is scanned.
+88. **Week-2 multiple-choice results** (`research/results/phase6/summary/tables.md`). Llama-3-8B
+    and SinLlama run in 4-bit; their cached-prompt check differed by 0.06–0.31% relative, and the
+    four runs above the 0.2% tolerance used full sequences as designed (4-bit kernels round
+    differently for different batch shapes). Llama-3-8B on Belebele Sinhala took 69 minutes on the
+    full path, against about 7 for SinLlama on the cached one.
+    Descriptive, not pre-registered hypotheses:
+    - SinLlama vs Llama-3-8B: Sinhala script +5.3 points (95% CI +2.4 to +8.2), SinhalaMMLU +7.1
+      (+4.7 to +9.6), English −11.3 (−14.3 to −8.4). Sinhala continued pretraining at 8B does
+      raise accuracy, unlike ours at 1B (#85), and loses much more English than ours (−3.1).
+    - SinLlama is the only model above the longest-option rule on SinhalaMMLU (35.7%, CI 33.4 to
+      38.0, against 29.2%).
+    - cpt-main vs Llama-3-8B: Sinhala script −2.4 (−5.4 to +0.3) and SinhalaMMLU −0.2 (−2.5 to
+      +2.0), no difference shown, at an eighth of the parameters; English −12.6 (−15.3 to −9.7).
+      cpt-main vs SinLlama: −7.8 (−10.6 to −4.9) and −7.3 (−9.7 to −5.0).
+    - SinhalaGPT (16.8M parameters) is at chance on every test.
+    - Belebele Romanized: every model, the 8B ones included, has an interval that contains 25%.
+      Formal text in Latin script defeats all of them.
