@@ -126,6 +126,34 @@ def test_report_realrom_and_translate(tmp_path):
     assert "Real Romanized" in md and "chrF++" in md
 
 
+def test_total_nll_ratio_is_paired_over_texts():
+    from sfm.eval.stats import total_nll_ratio
+
+    r = total_nll_ratio([10.0, 20.0, 30.0], [12.0, 26.0, 37.0])
+    assert r["ratio"] == pytest.approx(75 / 60, abs=1e-4) and r["n"] == 3
+    assert r["ci"][0] <= r["ratio"] <= r["ci"][1]
+    with pytest.raises(ValueError):
+        total_nll_ratio([1.0, 2.0], [1.0])
+
+
+def test_realrom_script_gap_and_order(tmp_path):
+    bpb = tmp_path / "bpb"
+    bpb.mkdir()
+    for m, rom in (("cpt-abl-base", 15.0), ("cpt-abl-ro0", 20.0), ("gemma-3-1b-pt", 30.0)):
+        sets = {
+            "real_romanized": {"bpb": 1.0, "per_text_nll": [rom, rom], "per_text_bytes": [8, 8]},
+            "real_romanized_sinhala": {"bpb": 1.0, "per_text_nll": [10.0, 10.0], "per_text_bytes": [20, 20]},
+        }
+        (bpb / f"bpb_{m}.json").write_text(json.dumps({"model": m, "sets": sets}), encoding="utf-8")
+    t = er.realrom_tables(bpb)
+    assert list(t["real_romanized"]["models"]) == ["gemma-3-1b-pt", "cpt-abl-ro0", "cpt-abl-base"]
+    gap = er.script_gap_table(bpb)
+    assert list(gap) == ["gemma-3-1b-pt", "cpt-abl-ro0", "cpt-abl-base"]
+    assert gap["cpt-abl-ro0"]["ratio"] == pytest.approx(2.0) and gap["cpt-abl-base"]["ratio"] == pytest.approx(1.5)
+    md = er.tables_md({"mc": {}, "translate": {}, "realrom": t, "script_gap": gap})
+    assert "Romanized vs Sinhala script" in md and "| cpt-abl-base | +50.0% |" in md
+
+
 def test_option_length_rates_and_prediction_share():
     rows = [
         {"answer": 2, "n_bytes": [3, 5, 9, 4], "logprob": [-1.0, -9.0, -9.0, -9.0]},

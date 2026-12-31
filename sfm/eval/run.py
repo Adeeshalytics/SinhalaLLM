@@ -49,7 +49,17 @@ REALROM_PAIRS = [
     ("cpt-abl-ro0", "cpt-abl-ro20"),
     ("cpt-abl-base", "cpt-abl-base-s2"),  # seed noise
     ("sft-gemma", "sft-main"),
+    # added after the first 06a run, descriptive (DECISIONS #89)
+    ("cpt-abl-ro10", "cpt-abl-base"),  # each step of the Romanized share
+    ("cpt-abl-base", "cpt-abl-ro20"),
+    ("cpt-abl-base", "cpt-main"),  # 20M -> 100M training tokens, same mix
+    ("cpt-main", "sft-main"),
+    ("gemma-3-1b-pt", "sft-gemma"),
 ]
+REALROM_ORDER = [
+    "gemma-3-1b-pt", "cpt-abl-ro0", "cpt-abl-ro10", "cpt-abl-base", "cpt-abl-base-s2", "cpt-abl-ro20",
+    "cpt-main", "sft-gemma", "sft-main",
+]  # fmt: skip
 TASK_LABEL = {
     "belebele_sin_Sinh": "Belebele, Sinhala script",
     "belebele_sin_Latn": "Belebele, Romanized",
@@ -484,14 +494,37 @@ def translate_tables(tree: dict) -> dict:
     return out
 
 
-def realrom_tables(bpb_dir: Path) -> dict:
-    from sfm.eval.stats import paired_bpb_delta
-
+def _load_realrom(bpb_dir: Path) -> dict[str, dict]:
+    """{model: result}, in REALROM_ORDER (then by name); failed runs left out."""
     results = {}
     for f in sorted(bpb_dir.glob("bpb_*.json")):
         r = json.loads(f.read_text(encoding="utf-8"))
         if "error" not in r:
             results[r["model"]] = r
+    rank = {m: i for i, m in enumerate(REALROM_ORDER)}
+    return dict(sorted(results.items(), key=lambda kv: (rank.get(kv[0], len(rank)), kv[0])))
+
+
+def script_gap_table(bpb_dir: Path) -> dict:
+    """Per model: total bits for the texts as typed in Roman letters / for the same texts in Sinhala script.
+
+    Added after the first 06a run (DECISIONS #89). Both sets hold the same texts in the same order, so
+    the ratio is paired over texts; above 1 means the model needs more bits for the Romanized form.
+    """
+    from sfm.eval.stats import total_nll_ratio
+
+    out = {}
+    for m, r in _load_realrom(bpb_dir).items():
+        rom, sin = r["sets"].get("real_romanized"), r["sets"].get("real_romanized_sinhala")
+        if rom and sin:
+            out[m] = total_nll_ratio(sin["per_text_nll"], rom["per_text_nll"])
+    return out
+
+
+def realrom_tables(bpb_dir: Path) -> dict:
+    from sfm.eval.stats import paired_bpb_delta
+
+    results = _load_realrom(bpb_dir)
     out = {}
     for s in ("real_romanized", "real_romanized_sinhala"):
         t = {"models": {m: round(r["sets"][s]["bpb"], 4) for m, r in results.items() if s in r["sets"]}, "pairs": []}
@@ -555,6 +588,20 @@ def tables_md(summary: dict) -> str:
                         f"| {d['b_name']} vs {d['a_name']} | {100 * d['rel_delta']:+.1f}% | {d['ci'][0]:+.4f} to {d['ci'][1]:+.4f} |"
                     )
             lines.append("")
+    if summary.get("script_gap"):
+        lines += [
+            "### Romanized vs Sinhala script, the same texts",
+            "",
+            "Extra total bits a model needs for the texts as typed in Roman letters, compared with the same",
+            "texts in Sinhala script (paired over texts; added after the first run, DECISIONS #89).",
+            "",
+            "| model | extra bits | 95% CI |",
+            "|---|---:|---|",
+        ]
+        for m, g in summary["script_gap"].items():
+            lo, hi = (100 * (x - 1) for x in g["ci"])
+            lines.append(f"| {m} | {100 * (g['ratio'] - 1):+.1f}% | {lo:+.1f}% to {hi:+.1f}% |")
+        lines.append("")
     if summary["translate"]:
         lines += ["## FLORES+ translation, chrF++ (95% CI)", ""]
         for task, t in summary["translate"].items():
@@ -624,6 +671,7 @@ def report(results_dir: str | Path) -> dict:
         "mc": mc_tables(_load_tree(res, "mc")),
         "translate": translate_tables(_load_tree(res, "translate")),
         "realrom": realrom_tables(res / "realrom" / "bpb"),
+        "script_gap": script_gap_table(res / "realrom" / "bpb"),
     }
     out = res / "summary"
     out.mkdir(parents=True, exist_ok=True)

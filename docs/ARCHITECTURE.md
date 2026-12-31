@@ -405,7 +405,9 @@ run (`research/phase6_preregistration.md`).
   them and skips finished ones, and a model with nothing left is not even loaded. With two GPUs the
   models are split round-robin into two child processes (one per GPU, `CUDA_VISIBLE_DEVICES`), as in
   Phases 4-5. `report` reads whatever exists and writes tables, paired comparisons and the accuracy
-  chart (chance and most-common-answer lines) to `phase6/summary/`.
+  chart (chance and most-common-answer lines) to `phase6/summary/`. For real Romanized text it also
+  gives the script gap: total bits for the texts as typed in Roman letters over total bits for the
+  same texts in Sinhala script, paired over texts (`stats.total_nll_ratio`, DECISIONS #89).
 
 ## Audit: test-set contamination (`sfm.eval.contamination`)
 
