@@ -654,3 +654,15 @@ Each entry: date, decision, reason. Newest at the bottom.
     The 29% (Sinhala) and 38% (Romanized) BPB gains of CPT (#63) do not show up as accuracy gains
     on these 4-way tests at 1B scale. This is the known risk stated in the pre-registration: the
     accuracy tests sit too close to chance to separate the models.
+86. **The real Romanized set: scan every candidate (fix after the first 06a run).** The first
+    Kaggle build stopped with "only 326 clean comments, need 1000": of the first 1,500 candidates
+    in hash order, 1,174 (78%) share a 50-character window with the corpus train split. The code
+    scanned only 1.5 × 1,000 candidates, a shortcut that assumed few overlaps; the pre-registration
+    says the first 1,000 clean texts of all candidates. Every one of the 6,492 candidates is now
+    scanned; at the measured rate about 1,400 are clean. If fewer than 1,000 are clean, every clean
+    text is used down to 300 (fixed now, before any real Romanized score exists); below 300 the
+    build fails, and the scan is written to overlap.json first either way. The overlap also shows
+    what SwaBhasha is: the card has no description, and its rows are a mix of Wikipedia-style
+    sentences (Sinhala Wikipedia is in our corpus) and social-media comments, not mainly comments
+    as #81 and the Phase 6 docs first said. The clean set therefore leans towards comments and
+    sentences that are not in our corpus. Docs now say "texts", not "comments".

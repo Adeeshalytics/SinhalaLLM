@@ -58,7 +58,7 @@ is not public. This is reported as a limitation, not corrected for.
 
 | Name | Hub id / files | Status | Checked on | Licence | Notes |
 | --- | --- | --- | --- | --- | --- |
-| SwaBhasha transliteration test set | `deshanksuman/SwaBhasha_Transliteration_Sinhala`: `test.csv` (revision `90a1760d`) | verified | 2026-12-29 | apache-2.0 (card metadata) | 12,123 rows: `RomanizedSinhala` (as typed by people) and `Sinhala` (the same text in Sinhala script); the header starts with a BOM and has an empty third column. Mostly social-media comments, plus formal sentences that look like Wikipedia text (removed when they overlap the corpus, see `sfm.eval.realrom`). From the Swa-Bhasha work (Sumanathilaka et al., ICARC 2023). **Test only, never training.** |
+| SwaBhasha transliteration test set | `deshanksuman/SwaBhasha_Transliteration_Sinhala`: `test.csv` (revision `90a1760d`) | verified | 2026-12-29 | apache-2.0 (card metadata) | 12,123 rows: `RomanizedSinhala` (as typed by people) and `Sinhala` (the same text in Sinhala script); the header starts with a BOM and has an empty third column. A mix of Wikipedia-style sentences and social-media comments (the card has no description). In the first Kaggle build, 1,174 of 1,500 candidates shared a 50-character window with our corpus train split; overlapping texts are removed (`sfm.eval.realrom`, DECISIONS #86). From the Swa-Bhasha work (Sumanathilaka et al., ICARC 2023). **Test only, never training.** |
 
 The hand-collected file `data/romanized_real_test.txt` planned in Phase 2 was never collected; this
 dataset replaces it.
