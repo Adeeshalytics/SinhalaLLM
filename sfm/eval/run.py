@@ -288,6 +288,26 @@ def run_parallel(
     return status
 
 
+# sacrebleu and its own dependencies ({import name: pip requirement}): the notebooks install the
+# requirements with --no-deps, so Kaggle had sacrebleu without portalocker (DECISIONS #87)
+SACREBLEU_DEPS = {
+    "sacrebleu": "sacrebleu>=2.4",
+    "portalocker": "portalocker",
+    "regex": "regex",
+    "tabulate": "tabulate",
+    "colorama": "colorama",
+    "lxml": "lxml",
+}
+
+
+def require_sacrebleu() -> None:
+    """Install what sacrebleu needs and import it now, before any model is loaded or corpus scanned."""
+    from sfm.env import ensure_packages
+
+    ensure_packages(SACREBLEU_DEPS)
+    import sacrebleu.metrics  # noqa: F401
+
+
 def run(
     kind: str,
     models: list[str] | None,
@@ -303,6 +323,8 @@ def run(
     """Everything a notebook cell needs: pull results, fetch data, score (on 1 or 2 GPUs)."""
     from sfm.eval import mc, translate
 
+    if kind == "translate":
+        require_sacrebleu()
     cfg = load_specs(hf_user)
     specs = resolve(models, suite, cfg)
     tasks = tasks or (list(mc.TASKS) if kind == "mc" else list(translate.DIRECTIONS))
@@ -340,6 +362,7 @@ def realrom(hf_user: str, token: str | None, work: str | Path, models: list[str]
     from sfm.hub import push_folder
     from sfm.tokenizer import iter_parquet_texts
 
+    require_sacrebleu()  # the romanizer agreement needs it, after the corpus scan (about 7 minutes)
     p = _paths(work)
     pull_results(hf_user, token, work)
     out = p["res"] / "realrom"

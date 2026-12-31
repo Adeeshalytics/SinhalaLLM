@@ -12,5 +12,11 @@ transformers>=4.56
 # >= 0.22 because older peft raises on the old torchao preinstalled on Kaggle, 0.22 only warns)
 peft>=0.22
 accelerate>=1.0
-# Phase 6 (chrF++ for translation, romanizer agreement)
+# Phase 6 (chrF++ for translation, romanizer agreement). Its dependencies are listed too: the
+# notebooks install this file with --no-deps (DECISIONS #87).
 sacrebleu>=2.4
+portalocker
+regex
+tabulate
+colorama
+lxml

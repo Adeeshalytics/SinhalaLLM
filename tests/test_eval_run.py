@@ -136,3 +136,35 @@ def test_option_length_rates_and_prediction_share():
     t = er.mc_tables({"belebele_sin_Sinh": {"m": {"rows": rows}}})["belebele_sin_Sinh"]
     assert t["longest"] == 0.5 and t["best_simple"] == 0.5
     assert t["models"]["m"]["pred_share"] == [0.5, 0.5, 0.0, 0.0]
+
+
+class _Stop(Exception):
+    pass
+
+
+def test_translate_and_realrom_check_sacrebleu_before_any_work(tmp_path, monkeypatch):
+    # Kaggle, 2026-12-31: the notebooks install with --no-deps, so sacrebleu's portalocker was missing and
+    # translation crashed only after the first model had generated every sentence
+    calls = []
+
+    def stop(*a, **k):
+        calls.append("sacrebleu")
+        raise _Stop
+
+    monkeypatch.setattr(er, "require_sacrebleu", stop)
+    monkeypatch.setattr(er, "pull_results", lambda *a, **k: calls.append("pull"))
+    with pytest.raises(_Stop):
+        er.run("translate", None, "translate", None, "u", None, tmp_path, Deadline(100))
+    with pytest.raises(_Stop):
+        er.realrom("u", None, tmp_path)
+    assert calls == ["sacrebleu", "sacrebleu"]
+
+
+def test_require_sacrebleu_installs_its_dependencies(monkeypatch):
+    import sfm.env
+
+    seen = {}
+    monkeypatch.setattr(sfm.env, "ensure_packages", lambda req: seen.update(req) or [])
+    pytest.importorskip("sacrebleu")
+    er.require_sacrebleu()
+    assert {"portalocker", "sacrebleu", "regex", "tabulate", "colorama", "lxml"} <= set(seen)

@@ -2,18 +2,24 @@
 
 Rules fixed before any run: [`phase6_preregistration.md`](phase6_preregistration.md). Every
 number below is from [`results/phase6/summary/tables.md`](results/phase6/summary/tables.md)
-(built by `python -m sfm.eval.run report`). Decisions: DECISIONS.md #79–#85.
+(built by `python -m sfm.eval.run report`). Decisions: DECISIONS.md #79–#88.
 
-## Week 1: zero-shot multiple choice, the four 1B models
+## Zero-shot multiple choice
 
 Accuracy % with 95% bootstrap intervals; the option with the highest log-likelihood per byte wins.
+Week 1 scored the four 1B models, week 2 the references (Llama-3-8B and SinLlama in 4-bit) and
+SinhalaGPT.
 
-| test (n) | gemma-3-1b-pt | cpt-main | sft-gemma | sft-main | best simple rule |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Belebele, Sinhala script (900) | 31.0 | 32.6 | 32.2 | 33.6 | 27.9 (most common answer) |
-| Belebele, Romanized (900) | 26.1 | 26.7 | 27.4 | 26.9 | 27.9 (most common answer) |
-| Belebele, English (900) | 45.9 | 42.8 | 45.8 | 43.7 | 27.9 (most common answer) |
-| SinhalaMMLU, easy (1,734) | 26.2 | 28.4 | 26.3 | 28.3 | 29.2 (longest option) |
+| model | Belebele Sinhala (900) | Belebele Romanized (900) | Belebele English (900) | SinhalaMMLU easy (1,734) |
+| --- | ---: | ---: | ---: | ---: |
+| gemma-3-1b-pt | 31.0 | 26.1 | 45.9 | 26.2 |
+| cpt-main | 32.6 | 26.7 | 42.8 | 28.4 |
+| sft-gemma | 32.2 | 27.4 | 45.8 | 26.3 |
+| sft-main | 33.6 | 26.9 | 43.7 | 28.3 |
+| llama-3-8b | 35.0 | 27.1 | 55.3 | 28.6 |
+| sinllama | 40.3 | 25.3 | 44.0 | 35.7 |
+| sinhalagpt | 25.1 | 24.3 | 24.8 | 26.7 |
+| best simple rule | 27.9 (most common answer) | 27.9 (most common answer) | 27.9 (most common answer) | 29.2 (longest option) |
 
 ![Zero-shot multiple-choice accuracy with 95% CIs](results/phase6/summary/mc_accuracy.png)
 
@@ -39,12 +45,30 @@ Accuracy % with 95% bootstrap intervals; the option with the highest log-likelih
 - **The SinhalaMMLU gain passes the pre-registered rule, but it is weak.** The interval's lower
   end is +0.1, there is no correction for the 16 comparisons, and both CPT models score below
   always choosing the longest option (29.2%). That line was added after the run (DECISIONS #84)
-  and decides nothing, but it means no model here shows subject knowledge in Sinhala.
+  and decides nothing, but it means no 1B model here shows subject knowledge in Sinhala.
 - **English drops 3.1 points after CPT**, the same direction as the +2.4% English BPB of Phase 4.
   Instruction tuning does not repair it (−2.1 points after the same SFT).
 - **No position bias.** Each model predicts each option number on 22–28% of items in every test.
 
+### The reference models (week 2, descriptive)
+
+| comparison | Sinhala script | SinhalaMMLU | English |
+| --- | --- | --- | --- |
+| SinLlama vs Llama-3-8B | +5.3 (+2.4 to +8.2) | +7.1 (+4.7 to +9.6) | −11.3 (−14.3 to −8.4) |
+| cpt-main vs Llama-3-8B | −2.4 (−5.4 to +0.3) | −0.2 (−2.5 to +2.0) | −12.6 (−15.3 to −9.7) |
+| cpt-main vs SinLlama | −7.8 (−10.6 to −4.9) | −7.3 (−9.7 to −5.0) | −1.2 (−4.8 to +2.1) |
+
+- **At 8B, Sinhala pretraining does show up as accuracy.** SinLlama beats its base model by 5.3
+  points on Belebele and 7.1 on SinhalaMMLU, and it is the only model above the longest-option
+  rule on SinhalaMMLU. It pays with 11.3 points of English, far more than our 3.1.
+- **cpt-main is not shown to differ from Llama-3-8B on the Sinhala tests**, with an eighth of the
+  parameters; it is clearly behind SinLlama.
+- **Romanized Belebele defeats every model**, the 8B ones included: all intervals contain 25%.
+- **SinhalaGPT (16.8M parameters) is at chance everywhere**, as expected at that size.
+
 ### Run
 
-16 model × test runs on two Kaggle T4s in 28.2 minutes. Every run used the cached-prompt scoring;
-its check against full sequences differed by at most 4.7e-6 relative (tolerance 0.002).
+Week 1: 16 model × test runs on two Kaggle T4s in 28.2 minutes, all with the cached-prompt
+scoring; its check against full sequences differed by at most 4.7e-6 relative (tolerance 0.002).
+Week 2: the 4-bit models differed by 0.06–0.31%; the four runs above the tolerance used full
+sequences, as designed (DECISIONS #88).
